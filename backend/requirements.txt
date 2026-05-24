@@ -1,7 +1,7 @@
 # Core Framework
 fastapi==0.110.0
 uvicorn[standard]==0.27.1
-pydantic==2.6.1
+pydantic==2.13.4
 pydantic-settings==2.1.0
 
 # Database & ORM
@@ -21,13 +21,13 @@ bcrypt==4.1.2
 # pip install paddleocr==2.7.3 paddlepaddle==3.0.0
 pytesseract==0.3.13
 opencv-python==4.9.0.80
-pillow==10.2.0
+pillow>=10.2.0
 
 # Computer Vision & AI Models
 # NOTE: torch, torchvision, open-clip-torch, sentence-transformers are heavy (~5 GB).
-# Install separately: pip install torch==2.2.0 torchvision==0.17.0 \
+# Install separately: pip install torch==2.2.2 torchvision==0.17.0 \
 #   sentence-transformers==2.3.1 open-clip-torch==2.24.0 timm==0.9.12 transformers==4.37.2
-torch==2.2.0
+torch==2.2.2
 torchvision==0.17.0
 transformers==4.37.2
 sentence-transformers==2.3.1
@@ -46,10 +46,11 @@ faiss-cpu>=1.8.0
 # faiss-gpu==1.7.4  # Uncomment for GPU support
 # qdrant-client==1.7.3  # For production
 
-# Image Processing (pinned for torch 2.2.x / numpy 1.26.x compatibility)
+# Image Processing (numpy pinned for torch 2.2.x; scikit-image/scipy at versions
+# whose wheel metadata does not impose a numpy lower bound incompatible with 1.26.x)
+numpy==1.26.4
 scikit-image==0.22.0
 scipy==1.11.4
-numpy==1.26.4
 imageio==2.33.1
 networkx==3.2.1
 tifffile==2024.1.30
@@ -60,14 +61,14 @@ google-generativeai==0.8.4
 # HTTP & API Clients
 httpx==0.26.0
 aiohttp==3.9.3
-requests==2.31.0
+requests>=2.31.0
 
 # File Storage
 boto3==1.34.34
 azure-storage-blob==12.19.0
 
 # Caching & Task Queue
-redis==5.0.1
+redis>=5.0.1
 hiredis==2.3.2
 celery[redis]==5.3.6
 
@@ -82,12 +83,12 @@ python-dateutil==2.8.2
 
 # Utilities
 python-dotenv==1.0.1
-pyyaml==6.0.1
+pyyaml>=6.0.1
 
 # Document ingestion
 pypdf>=3.0.0
 
 # LangChain agentic workflows
-langchain>=0.2.0,<0.4.0
-langchain-core>=0.2.0,<0.4.0
+langchain>=0.3.0,<0.4.0
+langchain-core>=0.3.0,<0.4.0
 langchain-google-genai>=1.0.0,<3.0.0
