@@ -154,7 +154,7 @@ export default function Home() {
                 reach patients.
               </p>
               <p className="text-foreground/70 leading-relaxed mb-8">
-                Developed to support South Africa's medicines regulatory framework, our
+                Developed to support South Africa&apos;s medicines regulatory framework, our
                 platform combines computer vision, natural language processing, and
                 explainable AI to provide traceable, audit-ready risk assessments that
                 stand up to regulatory scrutiny.
