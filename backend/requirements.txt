@@ -1,0 +1,96 @@
+# Core Framework
+fastapi==0.110.0
+uvicorn[standard]==0.27.1
+pydantic==2.6.1
+pydantic-settings==2.1.0
+
+# Database & ORM
+sqlalchemy==2.0.25
+alembic==1.13.1
+asyncpg==0.29.0
+psycopg2-binary==2.9.9
+
+# Authentication & Security
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+python-multipart==0.0.6
+bcrypt==4.1.2
+
+# OCR Engines
+# NOTE: paddleocr and paddlepaddle are heavy (~2 GB). Install separately when needed.
+# pip install paddleocr==2.7.3 paddlepaddle==3.0.0
+pytesseract==0.3.13
+opencv-python==4.9.0.80
+pillow==10.2.0
+
+# Computer Vision & AI Models
+# NOTE: torch, torchvision, open-clip-torch, sentence-transformers are heavy (~5 GB).
+# Install separately: pip install torch==2.2.0 torchvision==0.17.0 \
+#   sentence-transformers==2.3.1 open-clip-torch==2.24.0 timm==0.9.12 transformers==4.37.2
+torch==2.2.0
+torchvision==0.17.0
+transformers==4.37.2
+sentence-transformers==2.3.1
+open-clip-torch==2.24.0
+timm==0.9.12
+
+# NLP & Text Processing
+python-Levenshtein==0.27.3
+Levenshtein==0.27.3
+rapidfuzz==3.14.5
+jellyfish==1.2.1
+phonetics==1.0.5
+
+# Vector Database
+faiss-cpu>=1.8.0
+# faiss-gpu==1.7.4  # Uncomment for GPU support
+# qdrant-client==1.7.3  # For production
+
+# Image Processing
+scikit-image==0.26.0
+scipy==1.17.1
+numpy==1.26.4  # pinned for torch 2.2.x compatibility
+imageio==2.37.3
+networkx==3.6.1
+tifffile==2026.5.15
+
+# OpenAI
+openai==2.37.0
+
+# Google Gemini
+google-generativeai==0.8.4
+
+# HTTP & API Clients
+httpx==0.26.0
+aiohttp==3.9.3
+requests==2.31.0
+
+# File Storage
+boto3==1.34.34
+azure-storage-blob==12.19.0
+
+# Caching & Task Queue
+redis==5.0.1
+hiredis==2.3.2
+celery[redis]==5.3.6
+
+# Logging & Monitoring
+loguru==0.7.2
+python-json-logger==2.0.7
+sentry-sdk[fastapi]==1.40.3
+
+# Data Validation
+email-validator==2.1.0
+python-dateutil==2.8.2
+
+# Utilities
+python-dotenv==1.0.1
+pyyaml==6.0.1
+
+# Document ingestion
+pypdf>=3.0.0
+
+# LangChain agentic workflows
+langchain>=0.2.0,<0.4.0
+langchain-core>=0.2.0,<0.4.0
+langchain-google-genai>=1.0.0,<3.0.0
