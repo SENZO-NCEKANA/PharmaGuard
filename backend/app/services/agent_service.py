@@ -1,8 +1,9 @@
 """
 PharmaGuard AI chat assistant service (Gemini-only).
 """
+
 import logging
-from typing import Any, Dict, List, Literal
+from typing import Any, Literal
 
 from app.core.config import settings
 from app.services.mock_agent_service import chat_mock
@@ -32,8 +33,7 @@ Keep answers clear, concise, and practical. Use markdown sparingly (bold, bullet
 AgentMode = Literal["openai", "gemini", "demo"]
 
 DEMO_PREFIX = (
-    "Live AI is temporarily unavailable (Gemini API issue). "
-    "Showing a guided demo response:\n\n"
+    "Live AI is temporarily unavailable (Gemini API issue). " "Showing a guided demo response:\n\n"
 )
 
 
@@ -47,7 +47,7 @@ def get_agent_mode() -> AgentMode:
     return "demo"
 
 
-def get_agent_status() -> Dict[str, Any]:
+def get_agent_status() -> dict[str, Any]:
     mode = get_agent_mode()
     model = settings.GEMINI_MODEL if mode == "gemini" else None
     return {
@@ -71,17 +71,14 @@ def _get_rag_enriched_prompt(user_message: str) -> str:
             return SYSTEM_PROMPT
 
         return (
-            SYSTEM_PROMPT
-            + "\n\n--- RETRIEVED PHARMACEUTICAL KNOWLEDGE ---\n"
-            + context
-            + "\n---"
+            SYSTEM_PROMPT + "\n\n--- RETRIEVED PHARMACEUTICAL KNOWLEDGE ---\n" + context + "\n---"
         )
     except Exception as exc:
         logger.warning("RAG enrichment failed: %s", exc)
         return SYSTEM_PROMPT
 
 
-def _chat_gemini(messages: List[Dict[str, str]]) -> str:
+def _chat_gemini(messages: list[dict[str, str]]) -> str:
     from app.services.gemini_chat_service import chat_gemini
 
     user_message = next(
@@ -92,14 +89,14 @@ def _chat_gemini(messages: List[Dict[str, str]]) -> str:
     return chat_gemini(messages, enriched_prompt)
 
 
-def _chat_demo(messages: List[Dict[str, str]], prefix_note: bool = False) -> Dict[str, Any]:
+def _chat_demo(messages: list[dict[str, str]], prefix_note: bool = False) -> dict[str, Any]:
     result = chat_mock(messages)
     if prefix_note:
         result["reply"] = DEMO_PREFIX + result["reply"]
     return result
 
 
-def chat(messages: List[Dict[str, str]]) -> Dict[str, Any]:
+def chat(messages: list[dict[str, str]]) -> dict[str, Any]:
     """
     Run agent chat. messages: list of {role, content} with role in user|assistant.
     Returns {reply, mode}.

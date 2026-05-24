@@ -14,21 +14,22 @@ Usage:
     else:
         task_id = submit_local(celery_task.run, *args)
 """
+
 import logging
 import threading
 import time
 import uuid
 from concurrent.futures import Future, ThreadPoolExecutor
-from typing import Any, Dict, Optional
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
 _executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="task_runner")
-_registry: Dict[str, Future] = {}
+_registry: dict[str, Future] = {}
 _registry_lock = threading.Lock()
 
 # Broker availability is cached for 60 s to avoid pinging Redis on every request
-_broker_available: Optional[bool] = None
+_broker_available: bool | None = None
 _broker_checked_at: float = 0.0
 _broker_cache_ttl = 60.0
 _broker_lock = threading.Lock()
@@ -42,6 +43,7 @@ def _check_celery() -> bool:
     """
     try:
         import redis
+
         from app.celery_app import celery_app
         from app.core.config import settings
 
@@ -58,8 +60,7 @@ def _check_celery() -> bool:
         workers = inspector.ping()
         if not workers:
             logger.warning(
-                "Redis reachable but no Celery workers responded — "
-                "using in-process fallback"
+                "Redis reachable but no Celery workers responded — " "using in-process fallback"
             )
             return False
 
@@ -77,17 +78,11 @@ def is_celery_available() -> bool:
     global _broker_available, _broker_checked_at
 
     now = time.monotonic()
-    if (
-        _broker_available is not None
-        and now - _broker_checked_at < _broker_cache_ttl
-    ):
+    if _broker_available is not None and now - _broker_checked_at < _broker_cache_ttl:
         return _broker_available
 
     with _broker_lock:
-        if (
-            _broker_available is not None
-            and now - _broker_checked_at < _broker_cache_ttl
-        ):
+        if _broker_available is not None and now - _broker_checked_at < _broker_cache_ttl:
             return _broker_available
         result = _check_celery()
         _broker_available = result
@@ -112,7 +107,7 @@ def submit_local(task_fn: Any, *args: Any) -> str:
     return task_id
 
 
-def get_local_status(task_id: str) -> Dict[str, Any]:
+def get_local_status(task_id: str) -> dict[str, Any]:
     """
     Return a status dict for a locally-submitted task.
     Keys mirror Celery AsyncResult: task_id, status, result, error.

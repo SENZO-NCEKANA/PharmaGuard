@@ -4,8 +4,9 @@ Similarity Agent — detects LASA (Look-Alike Sound-Alike) risks.
 Calls product_index directly (no LLM needed for vector search).
 Output: {"lasa_risks": list, "risk_level": str, "entities": dict, "summary": str}
 """
+
 import logging
-from typing import Any, Dict, List
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -13,7 +14,7 @@ _HIGH_SCORE = 0.50
 _MEDIUM_SCORE = 0.25
 
 
-def _score_risk(risks: List[Dict[str, Any]]) -> str:
+def _score_risk(risks: list[dict[str, Any]]) -> str:
     if not risks:
         return "LOW"
     top = risks[0].get("score", 0)
@@ -27,7 +28,7 @@ def _score_risk(risks: List[Dict[str, Any]]) -> str:
 def run_similarity_agent(
     product_name: str,
     description: str = "",
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Detect LASA risks for a product name against the registered product index.
     Returns structured risk assessment with similarity scores.
@@ -42,12 +43,13 @@ def run_similarity_agent(
         }
 
     steps = []
-    lasa_risks: List[Dict[str, Any]] = []
-    entities: Dict[str, Any] = {"product_name": product_name}
+    lasa_risks: list[dict[str, Any]] = []
+    entities: dict[str, Any] = {"product_name": product_name}
 
     # Semantic product search
     try:
         from app.vector.product_index import get_product_index
+
         index = get_product_index()
         if index and index.is_loaded:
             results = index.search(product_name, top_k=5)
@@ -55,39 +57,41 @@ def run_similarity_agent(
                 score = r.get("score", 0)
                 if score >= _MEDIUM_SCORE:
                     prod = r.get("product", {})
-                    lasa_risks.append({
-                        "name": prod.get("product_name", ""),
-                        "score": round(score, 4),
-                        "active_ingredient": prod.get(
-                            "active_ingredient", ""
-                        ),
-                        "risk_reason": (
-                            "High name similarity score"
-                            if score >= _HIGH_SCORE
-                            else "Moderate name similarity"
-                        ),
-                    })
-            steps.append({
-                "tool": "search_similar_products",
-                "input": {"query": product_name},
-                "output": f"{len(results)} results, "
-                          f"{len(lasa_risks)} above threshold",
-            })
+                    lasa_risks.append(
+                        {
+                            "name": prod.get("product_name", ""),
+                            "score": round(score, 4),
+                            "active_ingredient": prod.get("active_ingredient", ""),
+                            "risk_reason": (
+                                "High name similarity score"
+                                if score >= _HIGH_SCORE
+                                else "Moderate name similarity"
+                            ),
+                        }
+                    )
+            steps.append(
+                {
+                    "tool": "search_similar_products",
+                    "input": {"query": product_name},
+                    "output": f"{len(results)} results, " f"{len(lasa_risks)} above threshold",
+                }
+            )
         else:
-            steps.append({
-                "tool": "search_similar_products",
-                "input": {"query": product_name},
-                "output": "Index not available",
-            })
+            steps.append(
+                {
+                    "tool": "search_similar_products",
+                    "input": {"query": product_name},
+                    "output": "Index not available",
+                }
+            )
     except Exception as exc:
         logger.warning("Similarity: product search failed: %s", exc)
 
     # Basic entity extraction from description (no LLM needed)
     if description:
         import re
-        strength_match = re.search(
-            r"\b(\d+\s*(?:mg|ml|mcg|g))\b", description, re.I
-        )
+
+        strength_match = re.search(r"\b(\d+\s*(?:mg|ml|mcg|g))\b", description, re.I)
         if strength_match:
             entities["strength"] = strength_match.group(1)
         entities["description_preview"] = description[:100]

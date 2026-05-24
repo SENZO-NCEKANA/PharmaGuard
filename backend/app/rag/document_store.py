@@ -8,10 +8,10 @@ Public API:
         get_document_store, invalidate_document_store, rebuild_document_store
     )
 """
+
 import logging
 import threading
 from pathlib import Path
-from typing import Optional
 
 from app.core.config import settings
 from app.rag.store import EmbeddingStore
@@ -21,12 +21,12 @@ logger = logging.getLogger(__name__)
 _DOC_STORE_PATH = Path(settings.RAG_EMBEDDINGS_PATH).parent / "doc_embeddings.npy"
 _DOC_META_PATH = Path(settings.RAG_METADATA_PATH).parent / "doc_metadata.json"
 
-_instance: Optional[EmbeddingStore] = None
+_instance: EmbeddingStore | None = None
 _lock = threading.Lock()
 _init_attempted = False
 
 
-def get_document_store() -> Optional[EmbeddingStore]:
+def get_document_store() -> EmbeddingStore | None:
     """Return the loaded document EmbeddingStore, or None if no docs indexed yet."""
     global _instance, _init_attempted
 

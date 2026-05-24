@@ -6,9 +6,10 @@ Tries three approaches in order of quality:
   2. ResNet50 (torchvision)  — good, ~100 MB download on first use
   3. Color histogram + SSIM  — always available, no download required
 """
+
 import io
 import logging
-from typing import Any, Dict
+from typing import Any
 
 import numpy as np
 
@@ -26,20 +27,20 @@ _resnet_model = None
 # Embedding backends
 # ---------------------------------------------------------------------------
 
+
 def _get_clip():
     global _clip_model, _clip_preprocess, _clip_device
     if _clip_model is None:
-        import torch
         import open_clip
+        import torch
+
         from app.core.config import settings
 
         device = "cuda" if settings.USE_GPU and torch.cuda.is_available() else "cpu"
         # Config stores "ViT-B/32"; open_clip uses "ViT-B-32"
         model_tag = settings.CLIP_MODEL_NAME.replace("/", "-")
         logger.info("Loading CLIP model: %s on %s", model_tag, device)
-        model, _, preprocess = open_clip.create_model_and_transforms(
-            model_tag, pretrained="openai"
-        )
+        model, _, preprocess = open_clip.create_model_and_transforms(model_tag, pretrained="openai")
         model.eval()
         _clip_model = model.to(device)
         _clip_preprocess = preprocess
@@ -79,12 +80,14 @@ def _embed_resnet(image_bytes: bytes) -> np.ndarray:
     import torchvision.transforms as T
     from PIL import Image as PILImage
 
-    transform = T.Compose([
-        T.Resize(256),
-        T.CenterCrop(224),
-        T.ToTensor(),
-        T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
-    ])
+    transform = T.Compose(
+        [
+            T.Resize(256),
+            T.CenterCrop(224),
+            T.ToTensor(),
+            T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+        ]
+    )
     model = _get_resnet()
     img = PILImage.open(io.BytesIO(image_bytes)).convert("RGB")
     tensor = transform(img).unsqueeze(0)
@@ -102,10 +105,9 @@ def _embed_histogram(image_bytes: bytes) -> np.ndarray:
     img = img.resize((128, 128))
     arr = np.array(img, dtype=np.float32)
     bins = 32
-    hist = np.concatenate([
-        np.histogram(arr[:, :, c].ravel(), bins=bins, range=(0, 256))[0]
-        for c in range(3)
-    ]).astype(np.float32)
+    hist = np.concatenate(
+        [np.histogram(arr[:, :, c].ravel(), bins=bins, range=(0, 256))[0] for c in range(3)]
+    ).astype(np.float32)
     norm = np.linalg.norm(hist)
     return hist / (norm + 1e-8)
 
@@ -130,6 +132,7 @@ def _ssim_score(image_bytes1: bytes, image_bytes2: bytes) -> float:
 # Cosine similarity helper
 # ---------------------------------------------------------------------------
 
+
 def _cosine(a: np.ndarray, b: np.ndarray) -> float:
     return float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-8))
 
@@ -138,10 +141,11 @@ def _cosine(a: np.ndarray, b: np.ndarray) -> float:
 # Public API
 # ---------------------------------------------------------------------------
 
+
 def compute_image_similarity(
     image1_bytes: bytes,
     image2_bytes: bytes,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Compute visual similarity between two packaging images.
 

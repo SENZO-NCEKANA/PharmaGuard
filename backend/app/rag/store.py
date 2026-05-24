@@ -5,11 +5,11 @@ Uses the Gemini Embedding API (google-generativeai, already installed) with
 models/gemini-embedding-001. Embeddings are stored as a numpy .npy array alongside
 a JSON metadata file so they survive server restarts.
 """
+
 import json
 import logging
-import os
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import numpy as np
 
@@ -28,12 +28,12 @@ def _cosine_similarity(query_vec: np.ndarray, matrix: np.ndarray) -> np.ndarray:
     return (matrix @ query_vec) / (matrix_norms * query_norm)
 
 
-def _embed_texts(texts: List[str], api_key: str, task_type: str) -> List[List[float]]:
+def _embed_texts(texts: list[str], api_key: str, task_type: str) -> list[list[float]]:
     """Embed a list of texts using the Gemini Embedding API."""
     import google.generativeai as genai
 
     genai.configure(api_key=api_key)
-    embeddings: List[List[float]] = []
+    embeddings: list[list[float]] = []
     for text in texts:
         result = genai.embed_content(
             model=_EMBED_MODEL,
@@ -48,14 +48,14 @@ class EmbeddingStore:
     def __init__(self, embeddings_path: str, metadata_path: str) -> None:
         self._emb_path = Path(embeddings_path)
         self._meta_path = Path(metadata_path)
-        self._embeddings: Optional[np.ndarray] = None
-        self._metadata: List[Dict[str, Any]] = []
+        self._embeddings: np.ndarray | None = None
+        self._metadata: list[dict[str, Any]] = []
 
     # ------------------------------------------------------------------
     # Build (embed all chunks and save to disk)
     # ------------------------------------------------------------------
 
-    def build(self, chunks: List[Dict[str, Any]], api_key: str) -> int:
+    def build(self, chunks: list[dict[str, Any]], api_key: str) -> int:
         """Embed all chunks and persist to disk. Returns number of chunks embedded."""
         texts = [f"{c['title']}\n{c['content']}" for c in chunks]
         logger.info("Embedding %d knowledge chunks via Gemini API …", len(texts))
@@ -86,9 +86,7 @@ class EmbeddingStore:
         try:
             self._embeddings = np.load(str(self._emb_path))
             self._metadata = json.loads(self._meta_path.read_text(encoding="utf-8"))
-            logger.info(
-                "RAG index loaded: %d chunks from %s", len(self._metadata), self._emb_path
-            )
+            logger.info("RAG index loaded: %d chunks from %s", len(self._metadata), self._emb_path)
             return True
         except Exception as exc:
             logger.warning("Failed to load RAG index: %s", exc)
@@ -98,7 +96,7 @@ class EmbeddingStore:
     # Query
     # ------------------------------------------------------------------
 
-    def query(self, text: str, api_key: str, top_k: int = 3) -> List[Dict[str, Any]]:
+    def query(self, text: str, api_key: str, top_k: int = 3) -> list[dict[str, Any]]:
         """Return the top_k most relevant chunks for the query text."""
         if self._embeddings is None or len(self._metadata) == 0:
             return []
@@ -108,7 +106,7 @@ class EmbeddingStore:
         scores = _cosine_similarity(query_vec, self._embeddings)
         top_indices = np.argsort(scores)[::-1][:top_k]
 
-        results: List[Dict[str, Any]] = []
+        results: list[dict[str, Any]] = []
         for idx in top_indices:
             chunk = dict(self._metadata[idx])
             chunk["score"] = float(scores[idx])

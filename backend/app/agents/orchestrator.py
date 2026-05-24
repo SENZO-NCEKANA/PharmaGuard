@@ -10,10 +10,11 @@ Pipeline:
   3. Similarity Agent  }
   4. Reporting Agent   (all findings combined)
 """
+
 import logging
 import re
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any, Dict, Optional
+from typing import Any
 
 from app.agents.compliance_agent import run_compliance_agent
 from app.agents.ocr_agent import run_ocr_agent
@@ -22,7 +23,7 @@ from app.agents.similarity_agent import run_similarity_agent
 
 logger = logging.getLogger(__name__)
 
-_NO_IMAGE: Dict[str, Any] = {
+_NO_IMAGE: dict[str, Any] = {
     "extracted_text": "",
     "quality": "n/a",
     "notes": "No image provided.",
@@ -48,15 +49,15 @@ def _extract_product_name(query: str) -> str:
     return " ".join(caps[:2]) if caps else query[:40]
 
 
-def _pop_steps(result: Dict[str, Any]) -> list:
+def _pop_steps(result: dict[str, Any]) -> list:
     return result.pop("_steps", [])
 
 
 def run_multi_agent_workflow(
     query: str,
-    image_base64: Optional[str] = None,
+    image_base64: str | None = None,
     image_content_type: str = "image/jpeg",
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Run all four specialist agents and return combined results.
 
@@ -67,7 +68,7 @@ def run_multi_agent_workflow(
         orchestration_steps — combined tool-call steps from all agents
         total_agent_calls   — number of specialist agents that ran
     """
-    agent_results: Dict[str, Any] = {}
+    agent_results: dict[str, Any] = {}
     all_steps: list = []
     agents_run = 0
 
@@ -81,9 +82,7 @@ def run_multi_agent_workflow(
     else:
         agent_results["ocr"] = dict(_NO_IMAGE)
 
-    extracted_text = (
-        agent_results["ocr"].get("extracted_text", "").strip() or query
-    )
+    extracted_text = agent_results["ocr"].get("extracted_text", "").strip() or query
     product_name = _extract_product_name(query)
 
     # Steps 2 + 3 — Compliance and Similarity in parallel
@@ -92,12 +91,8 @@ def run_multi_agent_workflow(
         product_name,
     )
     with ThreadPoolExecutor(max_workers=2) as pool:
-        cf = pool.submit(
-            run_compliance_agent, extracted_text, product_name
-        )
-        sf = pool.submit(
-            run_similarity_agent, product_name, extracted_text[:800]
-        )
+        cf = pool.submit(run_compliance_agent, extracted_text, product_name)
+        sf = pool.submit(run_similarity_agent, product_name, extracted_text[:800])
         compliance = cf.result()
         similarity = sf.result()
 

@@ -1,14 +1,15 @@
 """
 Mock OCR service for DEMO_MODE — returns realistic pharmaceutical label text.
 """
+
 import hashlib
 import logging
-from typing import Dict, List, Any
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
 # Product A: mostly complete label (for demo compliance checklist)
-_SAMPLE_A: Dict[str, Any] = {
+_SAMPLE_A: dict[str, Any] = {
     "lines": [
         "PainBloc",
         "Paracetamol 500mg",
@@ -26,7 +27,7 @@ _SAMPLE_A: Dict[str, Any] = {
 }
 
 # Product B: partial label — missing several warnings and storage
-_SAMPLE_B: Dict[str, Any] = {
+_SAMPLE_B: dict[str, Any] = {
     "lines": [
         "PainBlock Extra",
         "Paracetamol 500mg",
@@ -39,10 +40,10 @@ _SAMPLE_B: Dict[str, Any] = {
     ],
 }
 
-_SAMPLE_LABELS: List[Dict[str, Any]] = [_SAMPLE_A, _SAMPLE_B]
+_SAMPLE_LABELS: list[dict[str, Any]] = [_SAMPLE_A, _SAMPLE_B]
 
 
-def extract_packaging_text_mock(image_bytes: bytes) -> Dict[str, Any]:
+def extract_packaging_text_mock(image_bytes: bytes) -> dict[str, Any]:
     """Return deterministic mock OCR based on image content hash."""
     logger.info("[DEMO MODE] Mock OCR on %d bytes", len(image_bytes))
     idx = int(hashlib.md5(image_bytes).hexdigest(), 16) % len(_SAMPLE_LABELS)

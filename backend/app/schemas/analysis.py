@@ -1,26 +1,30 @@
 """
 Schemas for pharmaceutical text analysis using OpenAI.
 """
-from typing import List, Optional, Dict, Any
+
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 
 class TextAnalysisRequest(BaseModel):
     """Request schema for pharmaceutical text analysis."""
+
     text: str = Field(..., description="Pharmaceutical text to analyze")
-    analysis_type: Optional[str] = Field(
-        "general",
-        description="Type of analysis: general, safety, efficacy, or regulatory"
+    analysis_type: str | None = Field(
+        "general", description="Type of analysis: general, safety, efficacy, or regulatory"
     )
 
 
 class EntityExtractionRequest(BaseModel):
     """Request schema for pharmaceutical entity extraction."""
+
     text: str = Field(..., description="Text to extract entities from")
 
 
 class ProductComparisonRequest(BaseModel):
     """Request schema for product comparison."""
+
     product1_name: str = Field(..., description="Name of first product")
     product1_description: str = Field(..., description="Description of first product")
     product2_name: str = Field(..., description="Name of second product")
@@ -29,82 +33,88 @@ class ProductComparisonRequest(BaseModel):
 
 class ProductClassificationRequest(BaseModel):
     """Request schema for product classification."""
+
     product_name: str = Field(..., description="Product name")
     product_description: str = Field(..., description="Product description")
 
 
 class SimilarityDetectionRequest(BaseModel):
     """Request schema for similarity detection."""
+
     product_name: str = Field(..., description="Product name to check")
     product_description: str = Field(..., description="Product description")
-    existing_products: List[Dict[str, str]] = Field(
-        ...,
-        description="List of existing products with 'name' and 'description' keys"
+    existing_products: list[dict[str, str]] = Field(
+        ..., description="List of existing products with 'name' and 'description' keys"
     )
 
 
 class AnalysisResponse(BaseModel):
     """Response schema for text analysis."""
+
     success: bool = Field(..., description="Whether the analysis was successful")
-    analysis: Optional[str] = Field(None, description="Analysis result")
-    key_findings: Optional[List[str]] = Field(None, description="Key findings from analysis")
-    recommendations: Optional[List[str]] = Field(None, description="Recommendations")
-    error: Optional[str] = Field(None, description="Error message if analysis failed")
+    analysis: str | None = Field(None, description="Analysis result")
+    key_findings: list[str] | None = Field(None, description="Key findings from analysis")
+    recommendations: list[str] | None = Field(None, description="Recommendations")
+    error: str | None = Field(None, description="Error message if analysis failed")
 
 
 class EntityExtractionResponse(BaseModel):
     """Response schema for entity extraction."""
+
     success: bool = Field(..., description="Whether extraction was successful")
-    entities: Optional[Dict[str, List[str]]] = Field(
-        None,
-        description="Extracted entities by category"
+    entities: dict[str, list[str]] | None = Field(
+        None, description="Extracted entities by category"
     )
-    error: Optional[str] = Field(None, description="Error message if extraction failed")
+    error: str | None = Field(None, description="Error message if extraction failed")
 
 
 class ComparisonResponse(BaseModel):
     """Response schema for product comparison."""
+
     success: bool = Field(..., description="Whether comparison was successful")
-    comparison: Optional[str] = Field(None, description="Detailed comparison")
-    similarities: Optional[List[str]] = Field(None, description="Key similarities")
-    differences: Optional[List[str]] = Field(None, description="Key differences")
-    risk_assessment: Optional[str] = Field(None, description="Risk assessment")
-    error: Optional[str] = Field(None, description="Error message if comparison failed")
+    comparison: str | None = Field(None, description="Detailed comparison")
+    similarities: list[str] | None = Field(None, description="Key similarities")
+    differences: list[str] | None = Field(None, description="Key differences")
+    risk_assessment: str | None = Field(None, description="Risk assessment")
+    error: str | None = Field(None, description="Error message if comparison failed")
 
 
 class ClassificationResponse(BaseModel):
     """Response schema for product classification."""
+
     success: bool = Field(..., description="Whether classification was successful")
-    category: Optional[str] = Field(None, description="Product category")
-    subcategory: Optional[str] = Field(None, description="Product subcategory")
-    therapeutic_area: Optional[str] = Field(None, description="Therapeutic area")
-    regulatory_class: Optional[str] = Field(None, description="Regulatory classification")
-    confidence: Optional[float] = Field(None, description="Classification confidence score")
-    error: Optional[str] = Field(None, description="Error message if classification failed")
+    category: str | None = Field(None, description="Product category")
+    subcategory: str | None = Field(None, description="Product subcategory")
+    therapeutic_area: str | None = Field(None, description="Therapeutic area")
+    regulatory_class: str | None = Field(None, description="Regulatory classification")
+    confidence: float | None = Field(None, description="Classification confidence score")
+    error: str | None = Field(None, description="Error message if classification failed")
 
 
 class SimilarityDetectionResponse(BaseModel):
     """Response schema for similarity detection."""
+
     success: bool = Field(..., description="Whether detection was successful")
-    similar_products: Optional[List[Dict[str, Any]]] = Field(
-        None,
-        description="List of similar products with similarity scores"
+    similar_products: list[dict[str, Any]] | None = Field(
+        None, description="List of similar products with similarity scores"
     )
-    risk_level: Optional[str] = Field(None, description="Overall risk level")
-    recommendations: Optional[List[str]] = Field(None, description="Recommendations")
-    error: Optional[str] = Field(None, description="Error message if detection failed")
+    risk_level: str | None = Field(None, description="Overall risk level")
+    recommendations: list[str] | None = Field(None, description="Recommendations")
+    error: str | None = Field(None, description="Error message if detection failed")
 
 
 # ---------------------------------------------------------------------------
 # Report persistence schemas
 # ---------------------------------------------------------------------------
 
+
 class AnalysisReportResponse(BaseModel):
     """Serialised row from analysis_reports table."""
+
     id: str
     report_type: str
-    input_text: Optional[str] = None
-    result: Optional[Dict[str, Any]] = None
+    input_text: str | None = None
+    result: dict[str, Any] | None = None
     success: bool
     created_at: str
 
@@ -122,12 +132,13 @@ class AnalysisReportResponse(BaseModel):
 
 class SimilarityReportResponse(BaseModel):
     """Serialised row from similarity_reports table."""
+
     id: str
     product_name: str
-    product_desc: Optional[str] = None
-    risk_level: Optional[str] = None
-    similar_products: Optional[List[Dict[str, Any]]] = None
-    recommendations: Optional[List[str]] = None
+    product_desc: str | None = None
+    risk_level: str | None = None
+    similar_products: list[dict[str, Any]] | None = None
+    recommendations: list[str] | None = None
     created_at: str
 
     @classmethod
@@ -145,15 +156,16 @@ class SimilarityReportResponse(BaseModel):
 
 class PackagingReportResponse(BaseModel):
     """Serialised row from packaging_reports table."""
+
     id: str
-    product1_name: Optional[str] = None
-    product2_name: Optional[str] = None
-    ocr_result: Optional[Dict[str, Any]] = None
-    compliance_result: Optional[Dict[str, Any]] = None
-    visual_similarity: Optional[Dict[str, Any]] = None
-    risk_score: Optional[Dict[str, Any]] = None
-    comparison: Optional[str] = None
-    risk_level: Optional[str] = None
+    product1_name: str | None = None
+    product2_name: str | None = None
+    ocr_result: dict[str, Any] | None = None
+    compliance_result: dict[str, Any] | None = None
+    visual_similarity: dict[str, Any] | None = None
+    risk_score: dict[str, Any] | None = None
+    comparison: str | None = None
+    risk_level: str | None = None
     created_at: str
 
     @classmethod
@@ -174,7 +186,8 @@ class PackagingReportResponse(BaseModel):
 
 class ReportListResponse(BaseModel):
     """Paginated list wrapper for any report type."""
-    items: List[Any]
+
+    items: list[Any]
     total: int
     limit: int
     offset: int

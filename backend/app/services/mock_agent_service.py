@@ -1,20 +1,21 @@
 """
 Mock agent responses for DEMO_MODE or when OpenAI is not configured.
 """
+
 import logging
-from typing import Any, Dict, List
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
 
-def _last_user_message(messages: List[Dict[str, str]]) -> str:
+def _last_user_message(messages: list[dict[str, str]]) -> str:
     for msg in reversed(messages):
         if msg.get("role") == "user":
             return (msg.get("content") or "").strip().lower()
     return ""
 
 
-def chat_mock(messages: List[Dict[str, str]]) -> Dict[str, Any]:
+def chat_mock(messages: list[dict[str, str]]) -> dict[str, Any]:
     """Return a helpful demo reply based on keywords in the latest user message."""
     logger.info("[DEMO MODE] Agent chat with %d messages", len(messages))
     text = _last_user_message(messages)
@@ -74,7 +75,10 @@ def chat_mock(messages: List[Dict[str, str]]) -> Dict[str, Any]:
             "mode": "demo",
         }
 
-    if any(k in text for k in ("compliance", "paracetamol", "warning", "ingredient", "dosage", "storage")):
+    if any(
+        k in text
+        for k in ("compliance", "paracetamol", "warning", "ingredient", "dosage", "storage")
+    ):
         return {
             "reply": (
                 "PharmaGuard checks packaging labels for **required labeling**:\n"

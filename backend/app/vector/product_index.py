@@ -13,11 +13,12 @@ Public API:
     if index and index.is_loaded:
         results = index.search("Panado 500mg", top_k=10)
 """
+
 import json
 import logging
 import threading
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import numpy as np
 
@@ -50,8 +51,8 @@ class ProductIndex:
     """Numpy-backed semantic product index (cosine similarity)."""
 
     def __init__(self) -> None:
-        self._vecs: Optional[np.ndarray] = None   # shape (n, dim), float32
-        self._meta: List[Dict[str, Any]] = []
+        self._vecs: np.ndarray | None = None  # shape (n, dim), float32
+        self._meta: list[dict[str, Any]] = []
         self._lock = threading.Lock()
         self._loaded = False
 
@@ -59,7 +60,7 @@ class ProductIndex:
     # Build
     # ------------------------------------------------------------------
 
-    def build(self, products: List[Any]) -> int:
+    def build(self, products: list[Any]) -> int:
         if not products:
             logger.warning("ProductIndex.build: empty product list")
             return 0
@@ -98,7 +99,8 @@ class ProductIndex:
 
         logger.info(
             "ProductIndex built: %d products, dim=%d",
-            len(products), vecs.shape[1],
+            len(products),
+            vecs.shape[1],
         )
         return len(products)
 
@@ -117,9 +119,7 @@ class ProductIndex:
             with open(str(mp), encoding="utf-8") as fh:
                 self._meta = json.load(fh)
             self._loaded = True
-            logger.info(
-                "ProductIndex loaded: %d products", len(self._meta)
-            )
+            logger.info("ProductIndex loaded: %d products", len(self._meta))
             return True
         except Exception as exc:
             logger.warning("ProductIndex load failed: %s", exc)
@@ -129,7 +129,7 @@ class ProductIndex:
     # Search — dot product on L2-normalised vecs = cosine similarity
     # ------------------------------------------------------------------
 
-    def search(self, query: str, top_k: int = 10) -> List[Dict[str, Any]]:
+    def search(self, query: str, top_k: int = 10) -> list[dict[str, Any]]:
         model = _get_sentence_model()
         q_vec = model.encode(
             [query],
@@ -138,15 +138,12 @@ class ProductIndex:
             show_progress_bar=False,
         ).astype(np.float32)[0]
 
-        scores = self._vecs.dot(q_vec)       # (n,) cosine similarities
+        scores = self._vecs.dot(q_vec)  # (n,) cosine similarities
         k = min(top_k, len(scores))
         top_idx = np.argpartition(scores, -k)[-k:]
         top_idx = top_idx[np.argsort(scores[top_idx])[::-1]]
 
-        return [
-            {"score": round(float(scores[i]), 4), "product": self._meta[i]}
-            for i in top_idx
-        ]
+        return [{"score": round(float(scores[i]), 4), "product": self._meta[i]} for i in top_idx]
 
     # ------------------------------------------------------------------
     # Properties
@@ -165,12 +162,12 @@ class ProductIndex:
 # Thread-safe singleton
 # ---------------------------------------------------------------------------
 
-_instance: Optional[ProductIndex] = None
+_instance: ProductIndex | None = None
 _singleton_lock = threading.Lock()
 _init_attempted = False
 
 
-def get_product_index() -> Optional[ProductIndex]:
+def get_product_index() -> ProductIndex | None:
     """
     Return the loaded ProductIndex singleton, or None if the index has not
     been built yet (triggers a graceful SQL fallback in the search endpoint).

@@ -8,9 +8,10 @@ All POST endpoints submit work asynchronously:
 Poll GET /analysis/tasks/{task_id} for status and result.
 GET /reports*, /similarity-reports*, /packaging-reports* expose history.
 """
+
 import base64
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID
 
 from fastapi import (
@@ -25,7 +26,6 @@ from fastapi import (
 from sqlalchemy.orm import Session
 
 from app.celery_app import celery_app
-from app.core.config import settings
 from app.db.base import get_db
 from app.schemas.analysis import (
     AnalysisReportResponse,
@@ -73,6 +73,7 @@ router = APIRouter()
 # Internal helper
 # ---------------------------------------------------------------------------
 
+
 def _submit(celery_task: Any, *args: Any) -> str:
     """
     Submit a task via Celery when the broker is available, otherwise run
@@ -87,6 +88,7 @@ def _submit(celery_task: Any, *args: Any) -> str:
 # POST endpoints — submit task, return 202 immediately
 # ---------------------------------------------------------------------------
 
+
 @router.post(
     "/analyze-text",
     response_model=TaskSubmittedResponse,
@@ -94,12 +96,8 @@ def _submit(celery_task: Any, *args: Any) -> str:
     summary="Analyze pharmaceutical text (async)",
 )
 def analyze_text(request: TextAnalysisRequest) -> TaskSubmittedResponse:
-    task_id = _submit(
-        run_analyze_text, request.text, request.analysis_type or "general"
-    )
-    return TaskSubmittedResponse(
-        task_id=task_id, status="pending", message="Text analysis queued"
-    )
+    task_id = _submit(run_analyze_text, request.text, request.analysis_type or "general")
+    return TaskSubmittedResponse(task_id=task_id, status="pending", message="Text analysis queued")
 
 
 @router.post(
@@ -194,10 +192,10 @@ def detect_product_similarity(
 async def compare_packaging_images(
     image1: UploadFile = File(..., description="Product A packaging image"),
     image2: UploadFile = File(..., description="Product B packaging image"),
-    product1_name: Optional[str] = Form("Product A"),
-    product2_name: Optional[str] = Form("Product B"),
-    product1_description: Optional[str] = Form(None),
-    product2_description: Optional[str] = Form(None),
+    product1_name: str | None = Form("Product A"),
+    product2_name: str | None = Form("Product B"),
+    product1_description: str | None = Form(None),
+    product2_description: str | None = Form(None),
 ) -> TaskSubmittedResponse:
     bytes1 = await image1.read()
     bytes2 = await image2.read()
@@ -222,6 +220,7 @@ async def compare_packaging_images(
 # ---------------------------------------------------------------------------
 # Task status polling
 # ---------------------------------------------------------------------------
+
 
 @router.get(
     "/tasks/{task_id}",
@@ -252,20 +251,19 @@ def get_task_status(task_id: str) -> TaskStatusResponse:
 # History / retrieval endpoints — read from PostgreSQL
 # ---------------------------------------------------------------------------
 
+
 @router.get(
     "/reports",
     status_code=status.HTTP_200_OK,
     summary="List analysis reports",
 )
 def list_analysis_reports(
-    report_type: Optional[str] = None,
+    report_type: str | None = None,
     limit: int = 50,
     offset: int = 0,
     db: Session = Depends(get_db),
 ) -> ReportListResponse:
-    rows = get_analysis_reports(
-        db, report_type=report_type, limit=limit, offset=offset
-    )
+    rows = get_analysis_reports(db, report_type=report_type, limit=limit, offset=offset)
     total = count_analysis_reports(db, report_type=report_type)
     return ReportListResponse(
         items=[AnalysisReportResponse.from_orm_row(r) for r in rows],
@@ -364,12 +362,13 @@ def get_packaging_report_endpoint(
 # Health check
 # ---------------------------------------------------------------------------
 
+
 @router.get(
     "/health",
     status_code=status.HTTP_200_OK,
     summary="Health check",
 )
-def health_check() -> Dict[str, Any]:
+def health_check() -> dict[str, Any]:
     return {
         "status": "healthy",
         "service": "pharmaceutical-analysis",

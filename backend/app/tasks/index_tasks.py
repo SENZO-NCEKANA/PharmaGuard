@@ -6,8 +6,9 @@ Triggered:
   - Manually via POST /monitoring/trigger/rebuild_product_index
   - Weekly on Saturday 01:00 UTC (Celery Beat schedule in celery_app.py)
 """
+
 import logging
-from typing import Any, Dict
+from typing import Any
 
 from app.celery_app import celery_app
 
@@ -16,11 +17,12 @@ logger = logging.getLogger(__name__)
 
 def _get_db():
     from app.db.base import SessionLocal
+
     return SessionLocal()
 
 
 @celery_app.task(name="rebuild_product_index", bind=True)
-def rebuild_product_index(self) -> Dict[str, Any]:
+def rebuild_product_index(self) -> dict[str, Any]:
     """
     Encode all registered products with SentenceTransformer,
     build a FAISS IndexFlatIP, persist to disk, and invalidate
@@ -38,7 +40,7 @@ def rebuild_product_index(self) -> Dict[str, Any]:
 
         idx = ProductIndex()
         count = idx.build(products)
-        invalidate_product_index()   # singleton reloads fresh from disk on next search
+        invalidate_product_index()  # singleton reloads fresh from disk on next search
 
         logger.info("rebuild_product_index complete: %d products indexed", count)
         return {"success": True, "products_indexed": count}
@@ -51,13 +53,14 @@ def rebuild_product_index(self) -> Dict[str, Any]:
 
 
 @celery_app.task(name="rebuild_document_store", bind=True)
-def rebuild_document_store_task(self) -> Dict[str, Any]:
+def rebuild_document_store_task(self) -> dict[str, Any]:
     """
     Re-embed all ingested regulatory document chunks via Gemini and persist
     the index to disk. Triggered after every document upload or deletion.
     """
     try:
         from app.rag.document_store import rebuild_document_store
+
         count = rebuild_document_store()
         logger.info("rebuild_document_store complete: %d chunks indexed", count)
         return {"success": True, "chunks_indexed": count}

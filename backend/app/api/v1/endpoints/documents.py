@@ -5,8 +5,9 @@ POST /documents/upload   — upload a PDF or TXT regulatory document
 GET  /documents/         — list all ingested documents
 DELETE /documents/{id}   — remove a document and queue an index rebuild
 """
+
 import logging
-from typing import Any, Dict
+from typing import Any
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
 
@@ -32,7 +33,7 @@ async def upload_document(
     file: UploadFile = File(...),
     title: str = Form(None),
     category: str = Form("general"),
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Accept a PDF or plain-text file, chunk it, persist to disk, and queue
     a background job to embed the chunks via Gemini. The AI assistant will
@@ -67,6 +68,7 @@ async def upload_document(
     # Queue background embedding
     try:
         from app.celery_app import celery_app
+
         task = celery_app.send_task("rebuild_document_store")
         task_id = task.id
     except Exception as exc:
@@ -82,8 +84,8 @@ async def upload_document(
         "message": (
             "Document ingested. Embedding in background — "
             f"poll /analysis/tasks/{task_id} for completion."
-            if task_id else
-            "Document ingested. Embedding queue unavailable; trigger manually."
+            if task_id
+            else "Document ingested. Embedding queue unavailable; trigger manually."
         ),
     }
 
@@ -93,7 +95,7 @@ async def upload_document(
     status_code=status.HTTP_200_OK,
     summary="List all ingested regulatory documents",
 )
-def get_documents() -> Dict[str, Any]:
+def get_documents() -> dict[str, Any]:
     """Return metadata for all uploaded documents."""
     docs = list_documents()
     return {"count": len(docs), "documents": docs}
@@ -104,7 +106,7 @@ def get_documents() -> Dict[str, Any]:
     status_code=status.HTTP_200_OK,
     summary="Delete a regulatory document",
 )
-def remove_document(doc_id: str) -> Dict[str, Any]:
+def remove_document(doc_id: str) -> dict[str, Any]:
     """
     Remove the document's chunks from disk and queue an index rebuild so the
     AI no longer retrieves from the deleted document.
@@ -119,6 +121,7 @@ def remove_document(doc_id: str) -> Dict[str, Any]:
     task_id = None
     try:
         from app.celery_app import celery_app
+
         task = celery_app.send_task("rebuild_document_store")
         task_id = task.id
     except Exception as exc:

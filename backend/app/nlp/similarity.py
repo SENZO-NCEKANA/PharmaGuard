@@ -6,8 +6,9 @@ Combines three signals:
   - Fuzzy     (Levenshtein character ratio)
   - Semantic  (sentence-transformers cosine, lazy-loaded)
 """
+
 import logging
-from typing import Any, Dict
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -18,6 +19,7 @@ _sentence_model = None
 # ---------------------------------------------------------------------------
 # Individual signal functions
 # ---------------------------------------------------------------------------
+
 
 def _phonetic_score(name1: str, name2: str) -> float:
     """Soundex match + Jaro-Winkler combined into 0-1."""
@@ -46,12 +48,14 @@ def _fuzzy_score(name1: str, name2: str) -> float:
 
     try:
         import Levenshtein  # python-Levenshtein
+
         return Levenshtein.ratio(n1, n2)
     except ImportError:
         pass
 
     try:
         from fuzzywuzzy import fuzz
+
         return fuzz.ratio(n1, n2) / 100.0
     except ImportError:
         pass
@@ -65,7 +69,9 @@ def _get_sentence_model():
     global _sentence_model
     if _sentence_model is None:
         from sentence_transformers import SentenceTransformer
+
         from app.core.config import settings
+
         logger.info("Loading sentence-transformer: %s", settings.SENTENCE_TRANSFORMER_MODEL)
         _sentence_model = SentenceTransformer(settings.SENTENCE_TRANSFORMER_MODEL)
     return _sentence_model
@@ -98,12 +104,13 @@ def _semantic_score(text1: str, text2: str):
 # Public API
 # ---------------------------------------------------------------------------
 
+
 def compute_name_similarity(
     name1: str,
     name2: str,
     text1: str = "",
     text2: str = "",
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Compute LASA similarity between two pharmaceutical product names.
 

@@ -1,7 +1,8 @@
 """
 Product API endpoints.
 """
-from typing import Any, Dict, Optional
+
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -24,7 +25,7 @@ def search_products(
     q: str,
     top_k: int = 10,
     db: Session = Depends(get_db),
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Semantic search over registered products using FAISS + sentence-transformers.
     Falls back to SQL ILIKE when the vector index has not been built yet.
@@ -42,12 +43,7 @@ def search_products(
         }
 
     # Graceful fallback — SQL ILIKE until the index is built
-    rows = (
-        db.query(Product)
-        .filter(Product.product_name.ilike(f"%{q}%"))
-        .limit(top_k)
-        .all()
-    )
+    rows = db.query(Product).filter(Product.product_name.ilike(f"%{q}%")).limit(top_k).all()
     results = [
         {
             "score": None,
@@ -101,9 +97,11 @@ def create_product(
 ):
     """Create a new product and queue a vector index rebuild."""
     if product_data.registration_number:
-        existing = db.query(Product).filter(
-            Product.registration_number == product_data.registration_number
-        ).first()
+        existing = (
+            db.query(Product)
+            .filter(Product.registration_number == product_data.registration_number)
+            .first()
+        )
         if existing:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -117,6 +115,7 @@ def create_product(
 
     try:
         from app.tasks.index_tasks import rebuild_product_index
+
         rebuild_product_index.delay()
     except Exception:
         pass  # non-fatal — index will be rebuilt by scheduled job
@@ -147,6 +146,7 @@ def update_product(
 
     try:
         from app.tasks.index_tasks import rebuild_product_index
+
         rebuild_product_index.delay()
     except Exception:
         pass  # non-fatal

@@ -1,8 +1,9 @@
 """
 Gemini-backed pharmaceutical text analysis helpers.
 """
+
 import logging
-from typing import Any, Dict, List
+from typing import Any
 
 from app.core.config import settings
 from app.services.gemini_utils import (
@@ -29,7 +30,7 @@ def _generate(prompt: str) -> str:
     )
 
 
-def analyze_product_text(text: str) -> Dict[str, Any]:
+def analyze_product_text(text: str) -> dict[str, Any]:
     prompt = (
         "Analyze this pharmaceutical product text. Return JSON with keys: "
         "entities (object), keywords (array of strings), summary (string), "
@@ -53,7 +54,7 @@ def analyze_product_text(text: str) -> Dict[str, Any]:
     }
 
 
-def extract_product_entities(text: str) -> List[Dict[str, Any]]:
+def extract_product_entities(text: str) -> list[dict[str, Any]]:
     prompt = (
         "Extract pharmaceutical entities from the text. Return JSON: "
         '{"entities": [{"type": str, "text": str, "confidence": float}]}\n\n'
@@ -74,11 +75,12 @@ def _to_str(value: Any, fallback: str = "") -> str:
         return value
     if isinstance(value, dict):
         import json
+
         return json.dumps(value, ensure_ascii=False)
     return str(value)
 
 
-def compare_products(text1: str, text2: str) -> Dict[str, Any]:
+def compare_products(text1: str, text2: str) -> dict[str, Any]:
     prompt = (
         "Compare these pharmaceutical products. Return JSON with these keys:\n"
         "  similarity_score (integer 0-100),\n"
@@ -119,7 +121,7 @@ def compare_products(text1: str, text2: str) -> Dict[str, Any]:
     }
 
 
-def classify_product(text: str) -> Dict[str, Any]:
+def classify_product(text: str) -> dict[str, Any]:
     prompt = (
         "Classify this pharmaceutical product. Return JSON: "
         "category (string), confidence (0-1 float), reasoning (string).\n\n"
@@ -140,7 +142,7 @@ def classify_product(text: str) -> Dict[str, Any]:
     }
 
 
-def detect_similarity_risk(text1: str, text2: str) -> Dict[str, Any]:
+def detect_similarity_risk(text1: str, text2: str) -> dict[str, Any]:
     prompt = (
         "Assess look-alike / sound-alike risk between these products. Return JSON: "
         "risk_level (low|medium|high), risk_score (0-100), name_risk, packaging_risk, "

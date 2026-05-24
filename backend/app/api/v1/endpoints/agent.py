@@ -1,7 +1,8 @@
 """
 AI chat assistant endpoints.
 """
-from typing import Any, Dict, Optional
+
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
@@ -18,7 +19,7 @@ router = APIRouter()
 
 class AgentWorkflowRequest(BaseModel):
     query: str
-    image_base64: Optional[str] = None
+    image_base64: str | None = None
     image_content_type: str = "image/jpeg"
 
 
@@ -27,10 +28,7 @@ class AgentWorkflowRequest(BaseModel):
     response_model=AgentStatusResponse,
     status_code=status.HTTP_200_OK,
     summary="Agent availability",
-    description=(
-        "Returns whether the assistant uses Gemini or demo mode "
-        "(no secrets exposed)"
-    ),
+    description=("Returns whether the assistant uses Gemini or demo mode " "(no secrets exposed)"),
 )
 def agent_status() -> AgentStatusResponse:
     """Return agent availability and mode."""
@@ -47,9 +45,7 @@ def agent_status() -> AgentStatusResponse:
 )
 def agent_chat(request: AgentChatRequest) -> AgentChatResponse:
     """Run agent chat and return assistant reply."""
-    payload = [
-        {"role": m.role, "content": m.content} for m in request.messages
-    ]
+    payload = [{"role": m.role, "content": m.content} for m in request.messages]
     result = chat(payload)
     return AgentChatResponse(**result)
 
@@ -63,7 +59,7 @@ def agent_chat(request: AgentChatRequest) -> AgentChatResponse:
         "Call after updating the knowledge base."
     ),
 )
-def rebuild_index() -> Dict[str, Any]:
+def rebuild_index() -> dict[str, Any]:
     """Force a full rebuild of the RAG embedding index."""
     from app.rag.retriever import rebuild_knowledge_index
 
@@ -86,7 +82,7 @@ def rebuild_index() -> Dict[str, Any]:
         "Response includes per-agent results and orchestration steps."
     ),
 )
-def multi_agent_workflow(request: AgentWorkflowRequest) -> Dict[str, Any]:
+def multi_agent_workflow(request: AgentWorkflowRequest) -> dict[str, Any]:
     """
     Orchestrate OCR, Compliance, Similarity, and Reporting specialist agents
     to produce a comprehensive pharmaceutical regulatory risk report.
@@ -116,7 +112,7 @@ def multi_agent_workflow(request: AgentWorkflowRequest) -> Dict[str, Any]:
         "report. Returns tool call steps alongside the final answer."
     ),
 )
-def agent_workflow(request: AgentWorkflowRequest) -> Dict[str, Any]:
+def agent_workflow(request: AgentWorkflowRequest) -> dict[str, Any]:
     """
     Orchestrate a multi-step pharmaceutical compliance analysis using LangChain
     tool calling on Gemini. Optionally accepts a base64-encoded packaging image

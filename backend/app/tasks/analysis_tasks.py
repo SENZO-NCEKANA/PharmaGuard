@@ -7,9 +7,10 @@ Each task:
   - Saves results to PostgreSQL via report_service
   - Returns the serialised result dict (stored in Redis by Celery)
 """
+
 import base64
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from app.celery_app import celery_app
 from app.core.config import settings
@@ -21,6 +22,7 @@ logger = logging.getLogger(__name__)
 # Provider selection (mirrors analysis.py — resolved once at import time)
 # ---------------------------------------------------------------------------
 
+
 def _use_gemini() -> bool:
     if settings.DEMO_MODE:
         return False
@@ -31,26 +33,50 @@ def _use_gemini() -> bool:
 if settings.DEMO_MODE:
     from app.services.mock_analysis_service import (
         analyze_product_text_mock as _analyze_text_fn,
-        extract_product_entities_mock as _extract_entities_fn,
-        compare_products_mock as _compare_products_fn,
+    )
+    from app.services.mock_analysis_service import (
         classify_product_mock as _classify_product_fn,
+    )
+    from app.services.mock_analysis_service import (
+        compare_products_mock as _compare_products_fn,
+    )
+    from app.services.mock_analysis_service import (
         detect_similarity_risk_mock as _detect_risk_fn,
+    )
+    from app.services.mock_analysis_service import (
+        extract_product_entities_mock as _extract_entities_fn,
     )
 elif _use_gemini():
     from app.services.gemini_service import (
         analyze_product_text as _analyze_text_fn,
-        extract_product_entities as _extract_entities_fn,
-        compare_products as _compare_products_fn,
+    )
+    from app.services.gemini_service import (
         classify_product as _classify_product_fn,
+    )
+    from app.services.gemini_service import (
+        compare_products as _compare_products_fn,
+    )
+    from app.services.gemini_service import (
         detect_similarity_risk as _detect_risk_fn,
+    )
+    from app.services.gemini_service import (
+        extract_product_entities as _extract_entities_fn,
     )
 else:
     from app.services.mock_analysis_service import (
         analyze_product_text_mock as _analyze_text_fn,
-        extract_product_entities_mock as _extract_entities_fn,
-        compare_products_mock as _compare_products_fn,
+    )
+    from app.services.mock_analysis_service import (
         classify_product_mock as _classify_product_fn,
+    )
+    from app.services.mock_analysis_service import (
+        compare_products_mock as _compare_products_fn,
+    )
+    from app.services.mock_analysis_service import (
         detect_similarity_risk_mock as _detect_risk_fn,
+    )
+    from app.services.mock_analysis_service import (
+        extract_product_entities_mock as _extract_entities_fn,
     )
 
 
@@ -58,13 +84,15 @@ else:
 # Shared helpers
 # ---------------------------------------------------------------------------
 
+
 def _get_db():
     from app.db.base import SessionLocal
+
     return SessionLocal()
 
 
-def _regulatory_flags(result: Dict[str, Any]) -> List[str]:
-    flags: List[str] = []
+def _regulatory_flags(result: dict[str, Any]) -> list[str]:
+    flags: list[str] = []
     if result.get("same_ingredient"):
         flags.append("same active ingredient")
     if result.get("same_dosage"):
@@ -82,17 +110,18 @@ def _force_str(value: Any) -> str:
     if isinstance(value, str):
         return value
     import json
+
     try:
         return json.dumps(value, ensure_ascii=False)
     except Exception:
         return str(value)
 
 
-def _comparison_from_result(result: Dict[str, Any]) -> Dict[str, Any]:
+def _comparison_from_result(result: dict[str, Any]) -> dict[str, Any]:
     raw = result.get("raw_comparison") or result.get("analysis") or ""
     comparison = _force_str(raw)
     similarity_score = result.get("similarity_score", 0)
-    similarities: List[str] = []
+    similarities: list[str] = []
     if result.get("same_ingredient"):
         similarities.append("Same active ingredient")
     if result.get("same_dosage"):
@@ -111,9 +140,7 @@ def _comparison_from_result(result: Dict[str, Any]) -> Dict[str, Any]:
         "comparison": comparison or None,
         "similarities": similarities or None,
         "differences": differences or None,
-        "risk_assessment": (
-            f"Similarity: {similarity_score}%, Confusion risk: {confusion_risk}"
-        ),
+        "risk_assessment": (f"Similarity: {similarity_score}%, Confusion risk: {confusion_risk}"),
     }
 
 
@@ -121,8 +148,9 @@ def _comparison_from_result(result: Dict[str, Any]) -> Dict[str, Any]:
 # Task 1: Text analysis
 # ---------------------------------------------------------------------------
 
+
 @celery_app.task(name="run_analyze_text", bind=True)
-def run_analyze_text(self, text: str, analysis_type: str = "general") -> Dict[str, Any]:
+def run_analyze_text(self, text: str, analysis_type: str = "general") -> dict[str, Any]:
     from app.services.report_service import save_analysis_report
 
     db = _get_db()
@@ -132,12 +160,9 @@ def run_analyze_text(self, text: str, analysis_type: str = "general") -> Dict[st
         entities = raw.get("entities", [])
         keywords = raw.get("keywords", [])
 
-        key_findings: List[str] = []
+        key_findings: list[str] = []
         if isinstance(entities, list):
-            key_findings = [
-                f"{e.get('type', 'Entity')}: {e.get('text', '')}"
-                for e in entities[:5]
-            ]
+            key_findings = [f"{e.get('type', 'Entity')}: {e.get('text', '')}" for e in entities[:5]]
         elif isinstance(entities, dict):
             for etype, elist in entities.items():
                 if isinstance(elist, list) and elist:
@@ -152,16 +177,22 @@ def run_analyze_text(self, text: str, analysis_type: str = "general") -> Dict[st
             "error": None,
         }
         save_analysis_report(
-            db, report_type="text_analysis",
-            input_text=text, result=result, success=True,
+            db,
+            report_type="text_analysis",
+            input_text=text,
+            result=result,
+            success=True,
         )
         return result
     except Exception as exc:
         logger.exception("run_analyze_text failed")
         result = {"success": False, "error": str(exc)}
         save_analysis_report(
-            db, report_type="text_analysis",
-            input_text=text, result=result, success=False,
+            db,
+            report_type="text_analysis",
+            input_text=text,
+            result=result,
+            success=False,
         )
         raise
     finally:
@@ -172,14 +203,15 @@ def run_analyze_text(self, text: str, analysis_type: str = "general") -> Dict[st
 # Task 2: Entity extraction
 # ---------------------------------------------------------------------------
 
+
 @celery_app.task(name="run_extract_entities", bind=True)
-def run_extract_entities(self, text: str) -> Dict[str, Any]:
+def run_extract_entities(self, text: str) -> dict[str, Any]:
     from app.services.report_service import save_analysis_report
 
     db = _get_db()
     try:
         entities_list = _extract_entities_fn(text=text)
-        entities_dict: Dict[str, list] = {}
+        entities_dict: dict[str, list] = {}
         if isinstance(entities_list, list):
             for entity in entities_list:
                 if isinstance(entity, dict):
@@ -188,16 +220,22 @@ def run_extract_entities(self, text: str) -> Dict[str, Any]:
                     entities_dict.setdefault(etype, []).append(etext)
         result = {"success": True, "entities": entities_dict or None, "error": None}
         save_analysis_report(
-            db, report_type="entity_extraction",
-            input_text=text, result=result, success=True,
+            db,
+            report_type="entity_extraction",
+            input_text=text,
+            result=result,
+            success=True,
         )
         return result
     except Exception as exc:
         logger.exception("run_extract_entities failed")
         result = {"success": False, "entities": None, "error": str(exc)}
         save_analysis_report(
-            db, report_type="entity_extraction",
-            input_text=text, result=result, success=False,
+            db,
+            report_type="entity_extraction",
+            input_text=text,
+            result=result,
+            success=False,
         )
         raise
     finally:
@@ -208,6 +246,7 @@ def run_extract_entities(self, text: str) -> Dict[str, Any]:
 # Task 3: Product comparison
 # ---------------------------------------------------------------------------
 
+
 @celery_app.task(name="run_compare_products", bind=True)
 def run_compare_products(
     self,
@@ -215,7 +254,7 @@ def run_compare_products(
     product1_desc: str,
     product2_name: str,
     product2_desc: str,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     from app.services.report_service import save_analysis_report
 
     input_text = f"{product1_name} vs {product2_name}"
@@ -228,16 +267,22 @@ def run_compare_products(
         fields = _comparison_from_result(raw)
         result = {"success": True, "error": None, **fields}
         save_analysis_report(
-            db, report_type="comparison",
-            input_text=input_text, result=result, success=True,
+            db,
+            report_type="comparison",
+            input_text=input_text,
+            result=result,
+            success=True,
         )
         return result
     except Exception as exc:
         logger.exception("run_compare_products failed")
         result = {"success": False, "error": str(exc)}
         save_analysis_report(
-            db, report_type="comparison",
-            input_text=input_text, result=result, success=False,
+            db,
+            report_type="comparison",
+            input_text=input_text,
+            result=result,
+            success=False,
         )
         raise
     finally:
@@ -248,10 +293,9 @@ def run_compare_products(
 # Task 4: Product classification
 # ---------------------------------------------------------------------------
 
+
 @celery_app.task(name="run_classify_product", bind=True)
-def run_classify_product(
-    self, product_name: str, product_desc: str
-) -> Dict[str, Any]:
+def run_classify_product(self, product_name: str, product_desc: str) -> dict[str, Any]:
     from app.services.report_service import save_analysis_report
 
     input_text = f"{product_name}: {product_desc}"
@@ -266,16 +310,22 @@ def run_classify_product(
             "error": None,
         }
         save_analysis_report(
-            db, report_type="classification",
-            input_text=input_text, result=result, success=True,
+            db,
+            report_type="classification",
+            input_text=input_text,
+            result=result,
+            success=True,
         )
         return result
     except Exception as exc:
         logger.exception("run_classify_product failed")
         result = {"success": False, "error": str(exc)}
         save_analysis_report(
-            db, report_type="classification",
-            input_text=input_text, result=result, success=False,
+            db,
+            report_type="classification",
+            input_text=input_text,
+            result=result,
+            success=False,
         )
         raise
     finally:
@@ -286,13 +336,14 @@ def run_classify_product(
 # Task 5: Similarity detection
 # ---------------------------------------------------------------------------
 
+
 @celery_app.task(name="run_detect_similarity", bind=True)
 def run_detect_similarity(
     self,
     product_name: str,
     product_desc: str,
-    existing_products: List[Dict[str, str]],
-) -> Dict[str, Any]:
+    existing_products: list[dict[str, str]],
+) -> dict[str, Any]:
     from app.nlp.similarity import compute_name_similarity
     from app.risk.scorer import compute_risk_score
     from app.services.report_service import save_similarity_report
@@ -300,7 +351,7 @@ def run_detect_similarity(
     new_text = f"{product_name}: {product_desc}"
     db = _get_db()
     try:
-        similar_products: List[Dict[str, Any]] = []
+        similar_products: list[dict[str, Any]] = []
         max_risk_score: float = 0.0
 
         for existing in existing_products:
@@ -308,12 +359,10 @@ def run_detect_similarity(
             ex_desc = existing.get("description", "")
             ex_text = f"{ex_name}: {ex_desc}"
 
-            nlp = compute_name_similarity(
-                product_name, ex_name, text1=new_text, text2=ex_text
-            )
+            nlp = compute_name_similarity(product_name, ex_name, text1=new_text, text2=ex_text)
             nlp_score = nlp["combined_score"]
 
-            gemini_result: Dict[str, Any] = {}
+            gemini_result: dict[str, Any] = {}
             if nlp_score >= 30:
                 try:
                     gemini_result = _detect_risk_fn(text1=new_text, text2=ex_text)
@@ -326,17 +375,19 @@ def run_detect_similarity(
             )
 
             if nlp_score >= 30:
-                similar_products.append({
-                    "name": ex_name,
-                    "similarity_score": round(nlp_score, 1),
-                    "overall_risk_score": risk["overall_score"],
-                    "risk_level": nlp["risk_level"],
-                    "nlp_similarity": nlp,
-                    "regulatory_flags": flags,
-                    "gemini_analysis": gemini_result.get("analysis", ""),
-                    "concerns": gemini_result.get("concerns", []),
-                    "risk_explanation": risk["explanation"],
-                })
+                similar_products.append(
+                    {
+                        "name": ex_name,
+                        "similarity_score": round(nlp_score, 1),
+                        "overall_risk_score": risk["overall_score"],
+                        "risk_level": nlp["risk_level"],
+                        "nlp_similarity": nlp,
+                        "regulatory_flags": flags,
+                        "gemini_analysis": gemini_result.get("analysis", ""),
+                        "concerns": gemini_result.get("concerns", []),
+                        "risk_explanation": risk["explanation"],
+                    }
+                )
                 max_risk_score = max(max_risk_score, nlp_score)
 
         similar_products.sort(key=lambda p: p["similarity_score"], reverse=True)
@@ -348,7 +399,7 @@ def run_detect_similarity(
         else:
             risk_level = "low"
 
-        recommendations: List[str] = []
+        recommendations: list[str] = []
         if similar_products:
             recommendations.append(
                 f"Found {len(similar_products)} similar product(s) — "
@@ -376,7 +427,7 @@ def run_detect_similarity(
         )
         return result
 
-    except Exception as exc:
+    except Exception:
         logger.exception("run_detect_similarity failed")
         raise
     finally:
@@ -387,18 +438,19 @@ def run_detect_similarity(
 # Task 6: Packaging comparison (heaviest — OCR + vision + Gemini)
 # ---------------------------------------------------------------------------
 
+
 @celery_app.task(name="run_compare_packaging", bind=True)
 def run_compare_packaging(
     self,
     image1_b64: str,
     image2_b64: str,
-    content_type1: Optional[str],
-    content_type2: Optional[str],
+    content_type1: str | None,
+    content_type2: str | None,
     name1: str,
     name2: str,
-    desc1_override: Optional[str],
-    desc2_override: Optional[str],
-) -> Dict[str, Any]:
+    desc1_override: str | None,
+    desc2_override: str | None,
+) -> dict[str, Any]:
     from app.nlp.similarity import compute_name_similarity
     from app.risk.scorer import compute_risk_score
     from app.services.label_compliance import check_label_compliance
@@ -418,15 +470,17 @@ def run_compare_packaging(
         compliance1 = check_label_compliance(f"{name1}\n{desc1}")
         compliance2 = check_label_compliance(f"{name2}\n{desc2}")
 
-        visual: Optional[Dict[str, Any]] = None
+        visual: dict[str, Any] | None = None
         try:
             from app.vision.similarity import compute_image_similarity
+
             visual = compute_image_similarity(bytes1, bytes2)
         except Exception as vis_err:
             logger.warning("Visual similarity failed: %s", vis_err)
 
         nlp = compute_name_similarity(
-            name1, name2,
+            name1,
+            name2,
             text1=f"{name1} {desc1}",
             text2=f"{name2} {desc2}",
         )
@@ -445,8 +499,7 @@ def run_compare_packaging(
                 "visual_similarity": visual,
                 "risk_score": risk,
                 "error": (
-                    "OCR produced no text. "
-                    "Enter descriptions manually or use clearer images."
+                    "OCR produced no text. " "Enter descriptions manually or use clearer images."
                 ),
             }
             save_packaging_report(db, name1, name2, result)
@@ -471,7 +524,7 @@ def run_compare_packaging(
         save_packaging_report(db, name1, name2, result)
         return result
 
-    except Exception as exc:
+    except Exception:
         logger.exception("run_compare_packaging failed")
         raise
     finally:

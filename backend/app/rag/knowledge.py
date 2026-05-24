@@ -3,9 +3,10 @@ Curated pharmaceutical / South African regulatory / LASA knowledge chunks for RA
 
 Each chunk is a dict with id, title, content, and tags.
 """
-from typing import Any, Dict, List
 
-KNOWLEDGE_CHUNKS: List[Dict[str, Any]] = [
+from typing import Any
+
+KNOWLEDGE_CHUNKS: list[dict[str, Any]] = [
     {
         "id": "sa_regulatory_lasa_policy",
         "title": "South African Medicines Regulatory LASA Policy Overview",
@@ -334,7 +335,14 @@ KNOWLEDGE_CHUNKS: List[Dict[str, Any]] = [
             "authority's pharmacovigilance unit, which can require label or packaging changes "
             "if a pattern of LASA errors is identified post-approval."
         ),
-        "tags": ["medication-error", "reporting", "mederr", "pharmacovigilance", "south-africa", "gmp"],
+        "tags": [
+            "medication-error",
+            "reporting",
+            "mederr",
+            "pharmacovigilance",
+            "south-africa",
+            "gmp",
+        ],
     },
     {
         "id": "generic_substitution_sa",

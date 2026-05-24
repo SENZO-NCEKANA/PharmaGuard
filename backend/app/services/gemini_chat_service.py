@@ -1,8 +1,8 @@
 """
 Multi-turn Gemini chat for the PharmaGuard assistant.
 """
+
 import logging
-from typing import Dict, List
 
 from app.core.config import settings
 from app.services.gemini_utils import (
@@ -17,9 +17,9 @@ from app.services.gemini_utils import (
 logger = logging.getLogger(__name__)
 
 
-def _to_gemini_history(messages: List[Dict[str, str]]) -> tuple[List[dict], str]:
+def _to_gemini_history(messages: list[dict[str, str]]) -> tuple[list[dict], str]:
     """Convert OpenAI-style messages to Gemini history + latest user text."""
-    turns: List[tuple[str, str]] = []
+    turns: list[tuple[str, str]] = []
     for msg in messages:
         role = msg.get("role", "user")
         content = (msg.get("content") or "").strip()
@@ -40,7 +40,7 @@ def _to_gemini_history(messages: List[Dict[str, str]]) -> tuple[List[dict], str]
     last_role, last_content = turns[-1]
     prior = turns[:-1]
 
-    history: List[dict] = []
+    history: list[dict] = []
     expected = "user"
     for role, content in prior:
         if role != expected:
@@ -64,7 +64,7 @@ def _to_gemini_history(messages: List[Dict[str, str]]) -> tuple[List[dict], str]
     return history, last_content or "Hello"
 
 
-def chat_gemini(messages: List[Dict[str, str]], system_prompt: str) -> str:
+def chat_gemini(messages: list[dict[str, str]], system_prompt: str) -> str:
     """Run multi-turn chat via Gemini. Returns assistant reply text."""
     api_key = (settings.GEMINI_API_KEY or "").strip()
     preferred = (settings.GEMINI_MODEL or DEFAULT_GEMINI_MODEL).strip()
@@ -80,7 +80,7 @@ def chat_gemini(messages: List[Dict[str, str]], system_prompt: str) -> str:
     genai.configure(api_key=api_key)
     history, user_message = _to_gemini_history(messages)
 
-    model_errors: Dict[str, Exception] = {}
+    model_errors: dict[str, Exception] = {}
     for model_name in models_to_try(preferred):
         try:
             model = genai.GenerativeModel(
@@ -112,6 +112,4 @@ def chat_gemini(messages: List[Dict[str, str]], system_prompt: str) -> str:
 
     tried = ", ".join(models_to_try(preferred))
     detail = format_model_errors(model_errors) if model_errors else "unknown"
-    raise RuntimeError(
-        f"No working Gemini model for chat. Tried: {tried}. Errors: {detail}"
-    )
+    raise RuntimeError(f"No working Gemini model for chat. Tried: {tried}. Errors: {detail}")

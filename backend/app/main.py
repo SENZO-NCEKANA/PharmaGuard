@@ -11,16 +11,17 @@ logger = logging.getLogger(__name__)
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+import app.models  # noqa: F401 — registers all models with Base.metadata
 from app.core.config import settings
 from app.db.base import Base, engine
 from app.services.gemini_chat_service import chat_gemini
-import app.models  # noqa: F401 — registers all models with Base.metadata
 
 
 def _warm_sentence_model() -> None:
     """Load the sentence-transformer model in the background at startup."""
     try:
         from app.nlp.similarity import _get_sentence_model
+
         _get_sentence_model()
         logger.info("Sentence-transformer model warmed up")
     except Exception as exc:
@@ -33,6 +34,7 @@ async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     # Pre-load the sentence-transformer so the first analysis request is fast
     import threading
+
     threading.Thread(target=_warm_sentence_model, daemon=True).start()
     yield
 
@@ -72,6 +74,7 @@ async def health_check():
     db_status = "connected"
     try:
         from app.db.base import SessionLocal
+
         db = SessionLocal()
         db.execute(__import__("sqlalchemy").text("SELECT 1"))
         db.close()

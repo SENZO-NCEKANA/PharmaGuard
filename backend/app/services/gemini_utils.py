@@ -1,10 +1,12 @@
 """
 Shared Gemini helpers for chat, analysis, and standalone clients.
 """
+
 import json
 import logging
 import re
-from typing import Any, Dict, List, Optional, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -18,9 +20,9 @@ FALLBACK_MODELS: Sequence[str] = (
 )
 
 
-def models_to_try(preferred: str) -> List[str]:
+def models_to_try(preferred: str) -> list[str]:
     seen: set[str] = set()
-    ordered: List[str] = []
+    ordered: list[str] = []
     for name in (preferred, *FALLBACK_MODELS):
         name = name.strip()
         if name and name not in seen:
@@ -80,7 +82,7 @@ def safe_float(value: Any, default: float = 0.0) -> float:
         return default
 
 
-def parse_json_block(text: str) -> Optional[Dict[str, Any]]:
+def parse_json_block(text: str) -> dict[str, Any] | None:
     """Extract a JSON object from model text output."""
     try:
         return json.loads(text)
@@ -103,7 +105,7 @@ def is_auth_gemini_error(exc: Exception) -> bool:
 
     if isinstance(
         exc,
-        (google_exceptions.PermissionDenied, google_exceptions.Unauthenticated),
+        google_exceptions.PermissionDenied | google_exceptions.Unauthenticated,
     ):
         return True
 
@@ -119,11 +121,9 @@ def is_retriable_gemini_error(exc: Exception) -> bool:
 
     if isinstance(
         exc,
-        (
-            google_exceptions.NotFound,
-            google_exceptions.ResourceExhausted,
-            google_exceptions.InvalidArgument,
-        ),
+        google_exceptions.NotFound
+        | google_exceptions.ResourceExhausted
+        | google_exceptions.InvalidArgument,
     ):
         return True
 
@@ -150,7 +150,7 @@ def _short_error(exc: Exception) -> str:
     return f"{type(exc).__name__}: {msg}"
 
 
-def format_model_errors(errors: Dict[str, Exception]) -> str:
+def format_model_errors(errors: dict[str, Exception]) -> str:
     return "; ".join(f"{model}: {_short_error(err)}" for model, err in errors.items())
 
 
@@ -159,7 +159,7 @@ def generate_with_fallback(
     *,
     api_key: str,
     preferred_model: str,
-    system_instruction: Optional[str] = None,
+    system_instruction: str | None = None,
 ) -> str:
     """
     Run generate_content with model fallback chain.
@@ -168,11 +168,11 @@ def generate_with_fallback(
     import google.generativeai as genai
 
     genai.configure(api_key=api_key)
-    model_errors: Dict[str, Exception] = {}
+    model_errors: dict[str, Exception] = {}
 
     for model_name in models_to_try(preferred_model):
         try:
-            kwargs: Dict[str, Any] = {}
+            kwargs: dict[str, Any] = {}
             if system_instruction:
                 kwargs["system_instruction"] = system_instruction
             model = genai.GenerativeModel(model_name, **kwargs)
@@ -199,6 +199,4 @@ def generate_with_fallback(
 
     tried = ", ".join(models_to_try(preferred_model))
     detail = format_model_errors(model_errors) if model_errors else "unknown"
-    raise RuntimeError(
-        f"No working Gemini model found. Tried: {tried}. Errors: {detail}"
-    )
+    raise RuntimeError(f"No working Gemini model found. Tried: {tried}. Errors: {detail}")

@@ -8,9 +8,9 @@ from sqlalchemy import engine_from_config, pool
 # Make sure app package is importable
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
 
+import app.models  # noqa: F401 — registers all ORM models with Base.metadata
 from app.core.config import settings
 from app.db.base import Base
-import app.models  # noqa: F401 — registers all ORM models with Base.metadata
 
 config = context.config
 

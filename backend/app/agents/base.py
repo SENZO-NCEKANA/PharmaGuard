@@ -4,9 +4,10 @@ Shared helper for building LangChain AgentExecutors.
 All specialist agents and the orchestrator call build_agent_executor()
 instead of duplicating the LLM + prompt + agent construction boilerplate.
 """
+
 import json
 import logging
-from typing import Any, Dict, List
+from typing import Any
 
 from langchain.agents import AgentExecutor, create_tool_calling_agent
 from langchain_core.prompts import ChatPromptTemplate
@@ -19,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 def build_agent_executor(
     system_prompt: str,
-    tools: List,
+    tools: list,
     max_iterations: int = 8,
 ) -> AgentExecutor:
     """Build a Gemini-backed LangChain AgentExecutor for a specialized agent."""
@@ -32,11 +33,13 @@ def build_agent_executor(
         google_api_key=api_key,
         temperature=0.1,
     )
-    prompt = ChatPromptTemplate.from_messages([
-        ("system", system_prompt),
-        ("human", "{input}"),
-        ("placeholder", "{agent_scratchpad}"),
-    ])
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", system_prompt),
+            ("human", "{input}"),
+            ("placeholder", "{agent_scratchpad}"),
+        ]
+    )
     agent = create_tool_calling_agent(llm, tools, prompt)
     return AgentExecutor(
         agent=agent,
@@ -48,15 +51,17 @@ def build_agent_executor(
     )
 
 
-def format_steps(intermediate_steps: List[Any]) -> List[Dict[str, Any]]:
+def format_steps(intermediate_steps: list[Any]) -> list[dict[str, Any]]:
     """Convert LangChain intermediate_steps into a clean serialisable list."""
     steps = []
     for action, observation in intermediate_steps:
-        steps.append({
-            "tool": getattr(action, "tool", str(action)),
-            "input": getattr(action, "tool_input", {}),
-            "output": str(observation)[:2000],
-        })
+        steps.append(
+            {
+                "tool": getattr(action, "tool", str(action)),
+                "input": getattr(action, "tool_input", {}),
+                "output": str(observation)[:2000],
+            }
+        )
     return steps
 
 
@@ -69,10 +74,7 @@ def parse_json_output(raw_output: str) -> Any:
     # Strip markdown code fences if present
     if text.startswith("```"):
         lines = text.splitlines()
-        text = "\n".join(
-            line for line in lines
-            if not line.startswith("```")
-        ).strip()
+        text = "\n".join(line for line in lines if not line.startswith("```")).strip()
     try:
         return json.loads(text)
     except (json.JSONDecodeError, ValueError):

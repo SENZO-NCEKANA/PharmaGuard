@@ -4,6 +4,7 @@ LangChain tools wrapping existing PharmaGuard services.
 Each tool is a thin adapter — all business logic lives in the service it delegates to.
 Tools receive only string/JSON-serialisable arguments (LangChain constraint).
 """
+
 import json
 import logging
 
@@ -16,8 +17,10 @@ logger = logging.getLogger(__name__)
 def ocr_extract_text(image_base64: str, content_type: str = "image/jpeg") -> str:
     """Extract text from a base64-encoded pharmaceutical packaging image using OCR."""
     import base64
+
     try:
         from app.services.ocr_service import extract_packaging_text
+
         image_bytes = base64.b64decode(image_base64)
         result = extract_packaging_text(image_bytes, content_type)
         text = result.get("raw_text", "") or "\n".join(result.get("lines", []))
@@ -32,8 +35,11 @@ def retrieve_regulations(query: str) -> str:
     """Retrieve relevant pharmaceutical regulations and guidelines for a given query or product."""
     try:
         from app.rag.retriever import get_rag_context
+
         context = get_rag_context(query)
-        return context.strip() if context else "No relevant regulations found in the knowledge base."
+        return (
+            context.strip() if context else "No relevant regulations found in the knowledge base."
+        )
     except Exception as exc:
         logger.warning("retrieve_regulations failed: %s", exc)
         return f"Regulation retrieval failed: {exc}"
@@ -48,6 +54,7 @@ def check_label_compliance(text: str) -> str:
     """
     try:
         from app.services.label_compliance import check_label_compliance as _check
+
         result = _check(text)
         return json.dumps(result, ensure_ascii=False, indent=2)
     except Exception as exc:
@@ -63,6 +70,7 @@ def search_similar_products(query: str) -> str:
     """
     try:
         from app.vector.product_index import get_product_index
+
         index = get_product_index()
         if not index or not index.is_loaded:
             return "Product similarity index not yet built — no LASA comparison available."
@@ -84,6 +92,7 @@ def analyze_product_text(text: str) -> str:
     """
     try:
         from app.services.gemini_service import analyze_product_text as _analyze
+
         result = _analyze(text)
         return json.dumps(result, ensure_ascii=False, indent=2)
     except Exception as exc:

@@ -4,18 +4,19 @@ Multi-signal risk scorer for pharmaceutical LASA assessment.
 Combines name similarity, packaging visual similarity, and regulatory flags
 into a single weighted risk score with explainability.
 """
-from typing import Any, Dict, List, Optional
+
+from typing import Any
 
 
 def compute_risk_score(
     name_score: float,
-    packaging_score: Optional[float] = None,
-    regulatory_flags: Optional[List[str]] = None,
+    packaging_score: float | None = None,
+    regulatory_flags: list[str] | None = None,
     *,
-    name_weight: Optional[float] = None,
-    packaging_weight: Optional[float] = None,
-    regulatory_weight: Optional[float] = None,
-) -> Dict[str, Any]:
+    name_weight: float | None = None,
+    packaging_weight: float | None = None,
+    regulatory_weight: float | None = None,
+) -> dict[str, Any]:
     """
     Compute a weighted LASA risk score.
 
@@ -55,9 +56,7 @@ def compute_risk_score(
         effective_w_pkg = w_pkg
 
     overall = (
-        effective_w_name * name_score
-        + effective_w_pkg * effective_pkg_score
-        + w_reg * reg_score
+        effective_w_name * name_score + effective_w_pkg * effective_pkg_score + w_reg * reg_score
     )
     overall = round(min(100.0, max(0.0, overall)), 1)
 
@@ -77,7 +76,6 @@ def compute_risk_score(
         risk_level = "low"
         recommendation = "Low similarity risk — standard regulatory review recommended."
 
-    pkg_display = effective_pkg_score if packaging_score is not None else None
     explanation = (
         f"Name contributes "
         f"{round(effective_w_name * name_score, 1)} pts "

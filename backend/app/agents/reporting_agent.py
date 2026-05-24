@@ -6,10 +6,11 @@ deterministic markdown formatting (no LLM). Falls back to the deterministic
 report if the LLM call fails.
 Output: {"risk_level": str, "report": str, "summary": str}
 """
+
 import json
 import logging
 import threading
-from typing import Any, Dict, Optional
+from typing import Any
 
 from langchain.agents import AgentExecutor
 from langchain_core.tools import tool
@@ -22,12 +23,16 @@ from app.agents.base import (
 
 logger = logging.getLogger(__name__)
 
-_reporting_executor: Optional[AgentExecutor] = None
+_reporting_executor: AgentExecutor | None = None
 _reporting_lock = threading.Lock()
 
 _RISK_ORDER = {
-    "HIGH": 3, "MEDIUM": 2, "LOW": 1,
-    "UNKNOWN": 0, "ERROR": 0, "n/a": 0,
+    "HIGH": 3,
+    "MEDIUM": 2,
+    "LOW": 1,
+    "UNKNOWN": 0,
+    "ERROR": 0,
+    "n/a": 0,
 }
 
 
@@ -79,7 +84,8 @@ def format_risk_report(findings_json: str) -> str:
         f"- Risk Level: {compliance.get('risk_level', 'UNKNOWN')}",
         (
             "- Missing fields: " + ", ".join(missing)
-            if missing else "- All required label fields present"
+            if missing
+            else "- All required label fields present"
         ),
     ]
 
@@ -98,27 +104,18 @@ def format_risk_report(findings_json: str) -> str:
             name = r.get("name", "?")
             score = r.get("score", 0)
             reason = r.get("risk_reason", "")
-            lines.append(
-                f"  - {name} (score: {score:.3f}) — {reason}"
-            )
+            lines.append(f"  - {name} (score: {score:.3f}) — {reason}")
     else:
         lines.append("- No significant LASA risks detected")
 
     lines += ["", "### Recommendations"]
     if missing:
-        lines.append(
-            "- Add missing label fields: "
-            + ", ".join(missing[:4])
-        )
+        lines.append("- Add missing label fields: " + ", ".join(missing[:4]))
     if lasa:
         top = lasa[0].get("name", "similar product")
-        lines.append(
-            f"- Review product name to reduce confusion with {top}."
-        )
+        lines.append(f"- Review product name to reduce confusion with {top}.")
     if overall == "LOW":
-        lines.append(
-            "- No critical issues. Routine review recommended."
-        )
+        lines.append("- No critical issues. Routine review recommended.")
 
     comp_summary = compliance.get("summary", "")
     sim_summary = similarity.get("summary", "")
@@ -163,7 +160,7 @@ def _get_reporting_executor() -> AgentExecutor:
     return _reporting_executor
 
 
-def run_reporting_agent(findings: Dict[str, Any]) -> Dict[str, Any]:
+def run_reporting_agent(findings: dict[str, Any]) -> dict[str, Any]:
     """
     Run ONE Gemini call to synthesize the final structured risk report.
     Falls back to deterministic formatting if LLM is unavailable.
@@ -171,29 +168,18 @@ def run_reporting_agent(findings: Dict[str, Any]) -> Dict[str, Any]:
     try:
         executor = _get_reporting_executor()
         payload = json.dumps(findings, ensure_ascii=False)
-        raw = executor.invoke({
-            "input": (
-                "Synthesize these agent findings into a risk report:\n"
-                + payload
-            )
-        })
-        result = parse_json_output(raw.get("output", ""))
-        result["_steps"] = format_steps(
-            raw.get("intermediate_steps") or []
+        raw = executor.invoke(
+            {"input": ("Synthesize these agent findings into a risk report:\n" + payload)}
         )
+        result = parse_json_output(raw.get("output", ""))
+        result["_steps"] = format_steps(raw.get("intermediate_steps") or [])
         return result
 
     except Exception as exc:
         logger.exception("Reporting Agent failed — using fallback")
-        fallback = format_risk_report.func(
-            json.dumps(findings, ensure_ascii=False)
-        )
-        c_risk = findings.get("compliance", {}).get(
-            "risk_level", "UNKNOWN"
-        )
-        s_risk = findings.get("similarity", {}).get(
-            "risk_level", "UNKNOWN"
-        )
+        fallback = format_risk_report.func(json.dumps(findings, ensure_ascii=False))
+        c_risk = findings.get("compliance", {}).get("risk_level", "UNKNOWN")
+        s_risk = findings.get("similarity", {}).get("risk_level", "UNKNOWN")
         return {
             "risk_level": _overall_risk(c_risk, s_risk),
             "report": fallback,

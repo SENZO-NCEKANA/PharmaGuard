@@ -10,9 +10,10 @@ Public API:
     result = run_pharma_agent(query="Analyze Panado 500mg")
     # result = {"answer": str, "steps": list, "iterations": int}
 """
+
 import logging
 import threading
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from langchain.agents import AgentExecutor, create_tool_calling_agent
 from langchain_core.prompts import ChatPromptTemplate
@@ -24,7 +25,7 @@ from app.core.config import settings
 logger = logging.getLogger(__name__)
 
 # Cached singleton — built once, reused across requests
-_executor: Optional[AgentExecutor] = None
+_executor: AgentExecutor | None = None
 _executor_lock = threading.Lock()
 
 _SYSTEM_PROMPT = """\
@@ -71,11 +72,13 @@ def _build_executor() -> AgentExecutor:
         google_api_key=api_key,
         temperature=0.1,
     )
-    prompt = ChatPromptTemplate.from_messages([
-        ("system", _SYSTEM_PROMPT),
-        ("human", "{input}"),
-        ("placeholder", "{agent_scratchpad}"),
-    ])
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", _SYSTEM_PROMPT),
+            ("human", "{input}"),
+            ("placeholder", "{agent_scratchpad}"),
+        ]
+    )
     agent = create_tool_calling_agent(llm, ALL_TOOLS, prompt)
     return AgentExecutor(
         agent=agent,
@@ -98,22 +101,24 @@ def _get_executor() -> AgentExecutor:
     return _executor
 
 
-def _format_steps(intermediate_steps: List[Any]) -> List[Dict[str, Any]]:
+def _format_steps(intermediate_steps: list[Any]) -> list[dict[str, Any]]:
     steps = []
     for action, observation in intermediate_steps:
-        steps.append({
-            "tool": getattr(action, "tool", str(action)),
-            "input": getattr(action, "tool_input", {}),
-            "output": str(observation)[:2000],
-        })
+        steps.append(
+            {
+                "tool": getattr(action, "tool", str(action)),
+                "input": getattr(action, "tool_input", {}),
+                "output": str(observation)[:2000],
+            }
+        )
     return steps
 
 
 def run_pharma_agent(
     query: str,
-    image_base64: Optional[str] = None,
+    image_base64: str | None = None,
     image_content_type: str = "image/jpeg",
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Run the PharmaGuard agent on a query (+ optional image) and return
     a structured result including tool call steps and the final answer.

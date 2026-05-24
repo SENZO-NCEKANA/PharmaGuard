@@ -5,9 +5,10 @@ Lazy-initialises on first query: tries to load from disk, falls back to
 building from scratch via the Gemini Embedding API. All exceptions are
 caught and logged — the retriever never raises to the HTTP layer.
 """
+
 import logging
 import threading
-from typing import Any, Dict, List
+from typing import Any
 
 from app.rag.knowledge import KNOWLEDGE_CHUNKS
 from app.rag.store import EmbeddingStore
@@ -63,10 +64,10 @@ def _get_store() -> EmbeddingStore | None:
             return None
 
 
-def _format_context(chunks: List[Dict[str, Any]]) -> str:
+def _format_context(chunks: list[dict[str, Any]]) -> str:
     if not chunks:
         return ""
-    lines: List[str] = []
+    lines: list[str] = []
     for i, chunk in enumerate(chunks, 1):
         lines.append(f"[{i}] {chunk['title']}")
         lines.append(chunk["content"])
@@ -91,7 +92,7 @@ def get_rag_context(query: str) -> str:
         if not api_key:
             return ""
 
-        results: List[Dict[str, Any]] = []
+        results: list[dict[str, Any]] = []
 
         # Built-in knowledge chunks
         store = _get_store()
@@ -115,7 +116,7 @@ def get_rag_context(query: str) -> str:
         return ""
 
 
-def rebuild_knowledge_index() -> Dict[str, Any]:
+def rebuild_knowledge_index() -> dict[str, Any]:
     """
     Force a full re-embed of all knowledge chunks and reset the singleton.
     Returns stats dict. May raise on API/IO errors (caller handles).

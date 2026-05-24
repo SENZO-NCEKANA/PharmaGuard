@@ -1,17 +1,18 @@
 """
 Heuristic label compliance checker for packaging OCR text.
 """
+
 import re
-from typing import Any, Dict, List, Optional, TypedDict
+from typing import Any, TypedDict
 
 
 class ComplianceRule(TypedDict):
     id: str
     label: str
-    patterns: List[str]
+    patterns: list[str]
 
 
-REQUIRED_LABELING: List[ComplianceRule] = [
+REQUIRED_LABELING: list[ComplianceRule] = [
     {
         "id": "active_ingredient",
         "label": "Active ingredient declaration",
@@ -49,7 +50,7 @@ REQUIRED_LABELING: List[ComplianceRule] = [
     },
 ]
 
-PARACETAMOL_SAFETY: List[ComplianceRule] = [
+PARACETAMOL_SAFETY: list[ComplianceRule] = [
     {
         "id": "liver_damage",
         "label": "Serious liver damage",
@@ -77,7 +78,7 @@ def _normalize(text: str) -> str:
     return text.lower().strip()
 
 
-def _matches_any(text: str, patterns: List[str]) -> bool:
+def _matches_any(text: str, patterns: list[str]) -> bool:
     return any(re.search(p, text, re.IGNORECASE) for p in patterns)
 
 
@@ -85,9 +86,9 @@ def _is_paracetamol_product(text: str) -> bool:
     return _matches_any(text, [r"paracetamol", r"acetaminophen"])
 
 
-def _evaluate_rules(text: str, rules: List[ComplianceRule]) -> List[Dict[str, str]]:
+def _evaluate_rules(text: str, rules: list[ComplianceRule]) -> list[dict[str, str]]:
     normalized = _normalize(text)
-    items: List[Dict[str, str]] = []
+    items: list[dict[str, str]] = []
     for rule in rules:
         found = _matches_any(normalized, rule["patterns"])
         items.append(
@@ -100,20 +101,20 @@ def _evaluate_rules(text: str, rules: List[ComplianceRule]) -> List[Dict[str, st
     return items
 
 
-def _build_summary(items: List[Dict[str, str]]) -> Dict[str, int]:
+def _build_summary(items: list[dict[str, str]]) -> dict[str, int]:
     found = sum(1 for i in items if i["status"] == "found")
     missing = sum(1 for i in items if i["status"] == "missing")
     return {"found": found, "missing": missing, "total": len(items)}
 
 
-def check_label_compliance(text: str) -> Dict[str, Any]:
+def check_label_compliance(text: str) -> dict[str, Any]:
     """
     Check OCR or description text against required labeling and paracetamol safety rules.
     """
     normalized = _normalize(text)
     required_labeling = _evaluate_rules(normalized, REQUIRED_LABELING)
 
-    safety_warnings: Optional[List[Dict[str, str]]] = None
+    safety_warnings: list[dict[str, str]] | None = None
     if _is_paracetamol_product(normalized):
         safety_warnings = _evaluate_rules(normalized, PARACETAMOL_SAFETY)
 

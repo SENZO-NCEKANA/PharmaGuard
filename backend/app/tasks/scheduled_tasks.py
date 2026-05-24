@@ -10,9 +10,10 @@ Three recurring jobs:
 Each task creates its own DB session and closes it in a finally block.
 Results are persisted via report_service and returned as dicts.
 """
+
 import logging
 from datetime import datetime, timedelta
-from typing import Any, Dict, List
+from typing import Any
 
 from app.celery_app import celery_app
 from app.core.config import settings
@@ -22,6 +23,7 @@ logger = logging.getLogger(__name__)
 
 def _get_db():
     from app.db.base import SessionLocal
+
     return SessionLocal()
 
 
@@ -29,8 +31,9 @@ def _get_db():
 # Task 1: Nightly duplicate / LASA detection scan
 # ---------------------------------------------------------------------------
 
+
 @celery_app.task(name="nightly_duplicate_scan", bind=True)
-def nightly_duplicate_scan(self) -> Dict[str, Any]:
+def nightly_duplicate_scan(self) -> dict[str, Any]:
     """
     Cross-compare every pair of registered products using NLP similarity.
     Pairs that exceed SCAN_SIMILARITY_THRESHOLD are saved as SimilarityReports.
@@ -46,18 +49,20 @@ def nightly_duplicate_scan(self) -> Dict[str, Any]:
         products = db.query(Product).all()
         threshold = settings.SCAN_SIMILARITY_THRESHOLD
 
-        flagged_pairs: List[Dict[str, Any]] = []
+        flagged_pairs: list[dict[str, Any]] = []
         high_count = 0
         medium_count = 0
 
         for i, a in enumerate(products):
-            others: List[Dict[str, str]] = []
-            for b in products[i + 1:]:
+            others: list[dict[str, str]] = []
+            for b in products[i + 1 :]:
                 a_text = f"{a.product_name} {a.active_ingredient or ''}"
                 b_text = f"{b.product_name} {b.active_ingredient or ''}"
                 nlp = compute_name_similarity(
-                    a.product_name, b.product_name,
-                    text1=a_text, text2=b_text,
+                    a.product_name,
+                    b.product_name,
+                    text1=a_text,
+                    text2=b_text,
                 )
                 score = nlp["combined_score"]
                 if score < threshold:
@@ -125,7 +130,8 @@ def nightly_duplicate_scan(self) -> Dict[str, Any]:
         )
         logger.info(
             "nightly_duplicate_scan complete: %d products, %d pairs flagged",
-            len(products), len(flagged_pairs),
+            len(products),
+            len(flagged_pairs),
         )
         return summary
 
@@ -140,8 +146,9 @@ def nightly_duplicate_scan(self) -> Dict[str, Any]:
 # Task 2: Nightly digest report (24-hour activity summary)
 # ---------------------------------------------------------------------------
 
+
 @celery_app.task(name="nightly_digest_report", bind=True)
-def nightly_digest_report(self) -> Dict[str, Any]:
+def nightly_digest_report(self) -> dict[str, Any]:
     """
     Summarise all analysis activity from the past 24 hours.
     Saved as AnalysisReport (report_type="digest").
@@ -154,14 +161,10 @@ def nightly_digest_report(self) -> Dict[str, Any]:
         cutoff = datetime.utcnow() - timedelta(hours=24)
 
         analysis_count = (
-            db.query(AnalysisReport)
-            .filter(AnalysisReport.created_at >= cutoff)
-            .count()
+            db.query(AnalysisReport).filter(AnalysisReport.created_at >= cutoff).count()
         )
         similarity_count = (
-            db.query(SimilarityReport)
-            .filter(SimilarityReport.created_at >= cutoff)
-            .count()
+            db.query(SimilarityReport).filter(SimilarityReport.created_at >= cutoff).count()
         )
         high_risk_rows = (
             db.query(SimilarityReport)
@@ -207,7 +210,9 @@ def nightly_digest_report(self) -> Dict[str, Any]:
         )
         logger.info(
             "nightly_digest_report: %d analysis, %d similarity, %d high-risk",
-            analysis_count, similarity_count, len(high_risk_items),
+            analysis_count,
+            similarity_count,
+            len(high_risk_items),
         )
         return digest
 
@@ -222,8 +227,9 @@ def nightly_digest_report(self) -> Dict[str, Any]:
 # Task 3: Weekly high-risk sweep (7-day consolidation)
 # ---------------------------------------------------------------------------
 
+
 @celery_app.task(name="weekly_high_risk_sweep", bind=True)
-def weekly_high_risk_sweep(self) -> Dict[str, Any]:
+def weekly_high_risk_sweep(self) -> dict[str, Any]:
     """
     Pull all high-risk SimilarityReports and failed AnalysisReports from the
     past 7 days.  Saved as AnalysisReport (report_type="weekly_sweep").
@@ -291,7 +297,8 @@ def weekly_high_risk_sweep(self) -> Dict[str, Any]:
         )
         logger.info(
             "weekly_high_risk_sweep: %d high-risk, %d medium-risk over 7 days",
-            len(high_risk_rows), medium_risk_rows,
+            len(high_risk_rows),
+            medium_risk_rows,
         )
         return sweep
 
