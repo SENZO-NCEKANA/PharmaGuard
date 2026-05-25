@@ -18,10 +18,10 @@ class AgentChatRequest(BaseModel):
 
 class AgentChatResponse(BaseModel):
     reply: str
-    mode: Literal["openai", "gemini", "demo"]
+    mode: Literal["gemini", "demo"]
 
 
 class AgentStatusResponse(BaseModel):
     available: bool
-    mode: Literal["openai", "gemini", "demo"]
+    mode: Literal["gemini", "demo"]
     model: str | None = None

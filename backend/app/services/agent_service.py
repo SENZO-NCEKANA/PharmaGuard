@@ -30,7 +30,7 @@ Important constraints:
 Keep answers clear, concise, and practical. Use markdown sparingly (bold, bullet lists) when helpful.
 """
 
-AgentMode = Literal["openai", "gemini", "demo"]
+AgentMode = Literal["gemini", "demo"]
 
 DEMO_PREFIX = (
     "Live AI is temporarily unavailable (Gemini API issue). " "Showing a guided demo response:\n\n"

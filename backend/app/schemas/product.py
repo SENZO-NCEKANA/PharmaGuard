@@ -59,4 +59,3 @@ class ProductListResponse(BaseModel):
     pages: int
 
 
-# Made with Bob

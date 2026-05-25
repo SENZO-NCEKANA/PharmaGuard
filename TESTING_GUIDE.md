@@ -35,8 +35,8 @@ cd backend
 **Expected Output:**
 ```
 🚀 Starting Healthcare AI Backend Server...
-✅ Starting server on http://localhost:8000
-📚 API Documentation: http://localhost:8000/docs
+✅ Starting server on http://localhost:8080
+📚 API Documentation: http://localhost:8080/docs
 ```
 
 **Wait for:** `Application startup complete`
@@ -45,7 +45,7 @@ cd backend
 
 #### Option A: Using Your Browser
 
-1. Open: http://localhost:8000/docs
+1. Open: http://localhost:8080/docs
 2. You should see the **Swagger API Documentation**
 3. Try the `/api/v1/analysis/health` endpoint:
    - Click on it
@@ -59,19 +59,19 @@ Open a new terminal and test each endpoint:
 
 **1. Health Check:**
 ```bash
-curl http://localhost:8000/health
+curl http://localhost:8080/health
 ```
 Expected: `{"status":"ok"}`
 
 **2. Analysis Health:**
 ```bash
-curl http://localhost:8000/api/v1/analysis/health
+curl http://localhost:8080/api/v1/analysis/health
 ```
 Expected: `{"status":"healthy","service":"pharmaceutical-analysis","version":"1.0.0"}`
 
 **3. Analyze Pharmaceutical Text:**
 ```bash
-curl -X POST "http://localhost:8000/api/v1/analysis/analyze-text" \
+curl -X POST "http://localhost:8080/api/v1/analysis/analyze-text" \
   -H "Content-Type: application/json" \
   -d '{
     "text": "Paracetamol 500mg tablets for pain relief",
@@ -83,7 +83,7 @@ Expected: JSON response with analysis, entities, and keywords
 
 **4. Extract Entities:**
 ```bash
-curl -X POST "http://localhost:8000/api/v1/analysis/extract-entities" \
+curl -X POST "http://localhost:8080/api/v1/analysis/extract-entities" \
   -H "Content-Type: application/json" \
   -d '{
     "text": "Ibuprofen 400mg by MediPharm for inflammation"
@@ -94,7 +94,7 @@ Expected: JSON response with extracted entities
 
 **5. Compare Products:**
 ```bash
-curl -X POST "http://localhost:8000/api/v1/analysis/compare-products" \
+curl -X POST "http://localhost:8080/api/v1/analysis/compare-products" \
   -H "Content-Type: application/json" \
   -d '{
     "product1_name": "Panadol",
@@ -108,7 +108,7 @@ Expected: JSON response with similarity score and risk assessment
 
 **6. Detect Similarity Risk:**
 ```bash
-curl -X POST "http://localhost:8000/api/v1/analysis/detect-similarity" \
+curl -X POST "http://localhost:8080/api/v1/analysis/detect-similarity" \
   -H "Content-Type: application/json" \
   -d '{
     "product_name": "Aspirin",
@@ -133,12 +133,12 @@ Expected: JSON response with similar products and risk level
 
 ### If Backend Won't Start
 
-**Problem:** Port 8000 already in use
+**Problem:** Port 8080 already in use
 
 **Solution:**
 ```bash
 # Find what's using port 8000
-lsof -i :8000
+lsof -i :8080
 
 # Kill it (replace PID with actual number)
 kill -9 PID
@@ -158,7 +158,7 @@ cd backend
 pip install -r requirements.txt
 ```
 
-**Problem:** OpenAI quota exceeded (if DEMO_MODE=false)
+**Problem:** Gemini API quota exceeded (if DEMO_MODE=false)
 
 **Solution:**
 ```bash
@@ -190,7 +190,7 @@ npm run dev
 ### ✅ Service Initialization
 - Tests that the analysis service starts correctly
 - Verifies mock service in DEMO mode
-- Checks OpenAI service in production mode
+- Checks Gemini service in production mode
 
 ### ✅ Text Analysis
 - Analyzes pharmaceutical product descriptions
@@ -231,7 +231,7 @@ Your platform is working correctly if:
 
 1. ✅ All 8 automated tests pass
 2. ✅ Backend server starts without errors
-3. ✅ API documentation loads at http://localhost:8000/docs
+3. ✅ API documentation loads at http://localhost:8080/docs
 4. ✅ Health check endpoints return success
 5. ✅ Analysis endpoints return valid JSON responses
 6. ✅ Frontend loads at http://localhost:3000
@@ -251,10 +251,10 @@ cd backend && ./start_server.sh
 cd frontend && npm run dev
 
 # Check backend health
-curl http://localhost:8000/health
+curl http://localhost:8080/health
 
 # View API docs
-open http://localhost:8000/docs
+open http://localhost:8080/docs
 
 # View frontend
 open http://localhost:3000
@@ -267,7 +267,7 @@ open http://localhost:3000
 ### Current Setup: DEMO MODE ✅
 
 **Advantages:**
-- ✅ Works without OpenAI credits
+- ✅ Works without a Gemini API key
 - ✅ Instant responses
 - ✅ No API costs
 - ✅ Perfect for testing
@@ -282,10 +282,11 @@ Should show: `DEMO_MODE=true`
 
 ### Switching to Production Mode
 
-**When you have OpenAI credits:**
+**When you have a Gemini API key:**
 
-1. Edit `backend/.env`:
+1. Add your key to `backend/.env`:
 ```bash
+GEMINI_API_KEY="your-key-here"
 DEMO_MODE=false
 ```
 
@@ -298,8 +299,7 @@ DEMO_MODE=false
 ## Need Help?
 
 - **Troubleshooting Guide:** `backend/TROUBLESHOOTING.md`
-- **OpenAI Integration:** `docs/OPENAI_INTEGRATION.md`
-- **API Documentation:** http://localhost:8000/docs (when server running)
+- **API Documentation:** http://localhost:8080/docs (when server running)
 
 ---
 

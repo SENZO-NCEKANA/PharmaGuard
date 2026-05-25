@@ -101,4 +101,3 @@ networks:
   pharma-network:
     driver: bridge
 
-# Made with Bob

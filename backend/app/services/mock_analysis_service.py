@@ -1,8 +1,8 @@
 """
-Mock Analysis Service for Testing Without OpenAI Credits
+Mock Analysis Service for Testing Without Live AI
 
 This service provides realistic mock responses for pharmaceutical analysis
-when OpenAI API is not available or has insufficient quota.
+when DEMO_MODE=true or the Gemini API is not available.
 """
 
 import logging
@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 
 class MockAnalysisService:
-    """Mock service that simulates OpenAI responses for testing."""
+    """Mock service that simulates AI responses for testing."""
 
     def analyze_pharmaceutical_text(self, text: str) -> dict[str, Any]:
         """Mock pharmaceutical text analysis."""
@@ -262,5 +262,3 @@ def detect_similarity_risk_mock(text1: str, text2: str) -> dict[str, Any]:
     """Detect similarity risk between products using mock service."""
     return mock_service.detect_similarity_risk(text1, text2)
 
-
-# Made with Bob

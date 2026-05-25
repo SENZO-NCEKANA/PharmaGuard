@@ -1,5 +1,5 @@
 """
-Schemas for pharmaceutical text analysis using OpenAI.
+Schemas for pharmaceutical text analysis.
 """
 
 from typing import Any

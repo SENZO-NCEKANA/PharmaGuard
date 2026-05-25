@@ -133,5 +133,3 @@ def set_test_env():
     os.environ["DATABASE_URL"] = "sqlite:///:memory:"
     os.environ["SECRET_KEY"] = "test-secret-key"
     os.environ["JWT_SECRET_KEY"] = "test-jwt-secret"
-
-# Made with Bob

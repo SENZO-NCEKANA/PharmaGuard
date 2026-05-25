@@ -69,20 +69,6 @@ class Settings(BaseSettings):
     SENTENCE_TRANSFORMER_MODEL: str = "all-MiniLM-L6-v2"
     BIOBERT_MODEL: str = "dmis-lab/biobert-v1.1"
 
-    # IBM Watson (Bob - for development assistance)
-    IBM_WATSON_API_KEY: str | None = None
-    IBM_WATSON_URL: str | None = None
-    IBM_WATSON_VERSION: str = "2021-08-01"
-    IBM_WATSON_NLU_MODEL_ID: str | None = None
-    IBM_WATSON_VISUAL_RECOGNITION_MODEL_ID: str | None = None
-    IBM_WATSON_LANGUAGE_TRANSLATOR_MODEL_ID: str | None = None
-
-    # OpenAI (for pharmaceutical text analysis)
-    OPENAI_API_KEY: str | None = None
-    OPENAI_MODEL: str = "gpt-4"
-    OPENAI_MAX_TOKENS: int = 2000
-    OPENAI_TEMPERATURE: float = 0.7
-
     # Google Gemini (standalone agents / gemini_client.py)
     GEMINI_API_KEY: str | None = None
     GEMINI_MODEL: str = "gemini-2.5-flash"
@@ -91,7 +77,6 @@ class Settings(BaseSettings):
     # Demo Mode (use mock responses instead of live AI)
     DEMO_MODE: bool = False
 
-    # Analysis provider: gemini (default) or openai (legacy)
     ANALYSIS_PROVIDER: str = "gemini"
 
     # Agent chat
@@ -202,4 +187,3 @@ class Settings(BaseSettings):
 # Create global settings instance
 settings = Settings()
 
-# Made with Bob

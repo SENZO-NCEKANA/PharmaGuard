@@ -11,7 +11,7 @@ cd backend
 ### Option 2: Manual Start
 ```bash
 cd backend
-python3 -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+python3 -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8080
 ```
 
 ### Option 3: Using Virtual Environment
@@ -20,7 +20,7 @@ cd backend
 python3 -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 pip install -r requirements.txt
-python3 -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+python3 -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8080
 ```
 
 ## Common Issues and Solutions
@@ -49,17 +49,17 @@ python3 -m uvicorn app.main:app --reload
 
 ### Issue 3: "Address already in use"
 
-**Problem:** Port 8000 is already being used by another process.
+**Problem:** Port 8080 is already being used by another process.
 
 **Solution 1 - Use a different port:**
 ```bash
-python3 -m uvicorn app.main:app --reload --port 8001
+python3 -m uvicorn app.main:app --reload --port 8081
 ```
 
-**Solution 2 - Kill the process using port 8000:**
+**Solution 2 - Kill the process using port 8080:**
 ```bash
 # Find the process
-lsof -i :8000
+lsof -i :8080
 # Kill it (replace PID with actual process ID)
 kill -9 PID
 ```
@@ -98,22 +98,27 @@ DATABASE_URL="postgresql://user:password@localhost:5432/pharma_db"
 createdb pharma_db
 ```
 
-### Issue 6: "OpenAI API key not configured"
+### Issue 6: "Gemini API key not configured"
 
-**Problem:** OpenAI API key is missing or invalid.
+**Problem:** `GEMINI_API_KEY` is missing or invalid (only matters when `DEMO_MODE=false`).
 
 **Solution:**
 1. Check your `.env` file:
 ```bash
-cat backend/.env | grep OPENAI_API_KEY
+cat backend/.env | grep GEMINI_API_KEY
 ```
 
-2. Add your API key:
+2. Add your API key (get one free at https://aistudio.google.com/app/apikey):
 ```bash
-OPENAI_API_KEY="sk-your-actual-api-key-here"
+GEMINI_API_KEY="your-key-here"
 ```
 
-3. Restart the server.
+3. Or run in demo mode with no key:
+```bash
+DEMO_MODE=true
+```
+
+4. Restart the server.
 
 ### Issue 7: Import Errors
 
@@ -151,15 +156,17 @@ chmod +x backend/start_server.sh
 
 **Solution:** This is normal. First startup may take 30-60 seconds. Subsequent starts will be faster.
 
-### Issue 10: "Cannot find module 'openai'"
+### Issue 10: Gemini Rate Limit Error
 
-**Problem:** OpenAI SDK not installed.
+**Problem:** `ResourceExhausted` or `429` error from Gemini API.
 
-**Solution:**
+**Solution:** Switch to demo mode temporarily:
 ```bash
-cd backend
-pip install openai
+# Edit backend/.env
+DEMO_MODE=true
 ```
+
+Restart the server. All AI features will return realistic mock responses with no API calls.
 
 ## Verification Steps
 
@@ -172,22 +179,22 @@ python3 --version
 ### 2. Check Installed Packages
 ```bash
 cd backend
-pip list | grep -E "fastapi|uvicorn|openai"
+pip list | grep -E "fastapi|uvicorn|google-generativeai"
 ```
 
 ### 3. Test Server Connection
 ```bash
 # After starting the server
-curl http://localhost:8000/health
+curl http://localhost:8080/health
 ```
 
 ### 4. Check API Documentation
-Open in browser: http://localhost:8000/docs
+Open in browser: http://localhost:8080/docs
 
-### 5. Test OpenAI Integration
+### 5. Test AI Integration
 ```bash
 cd backend
-python3 test_openai_api.py
+python3 test_pharmaceutical_platform.py
 ```
 
 ## Environment Setup Checklist
@@ -197,8 +204,8 @@ python3 test_openai_api.py
 - [ ] Dependencies installed (`pip install -r requirements.txt`)
 - [ ] `.env` file configured with all required variables
 - [ ] PostgreSQL running (if using database features)
-- [ ] OpenAI API key added to `.env`
-- [ ] Port 8000 available
+- [ ] Gemini API key added to `.env` (or `DEMO_MODE=true`)
+- [ ] Port 8080 available
 
 ## Getting Help
 
@@ -216,7 +223,7 @@ python3 -m uvicorn app.main:app --reload --log-level debug
 
 ### Check if server is running
 ```bash
-curl http://localhost:8000/health
+curl http://localhost:8080/health
 ```
 
 ### View server logs
@@ -259,9 +266,9 @@ Press `Ctrl+C` in the terminal where the server is running
 
 Once the server is running successfully:
 
-1. Visit http://localhost:8000/docs for API documentation
-2. Test the OpenAI endpoints at `/api/v1/analysis/`
-3. Review the [OpenAI Integration Guide](../docs/OPENAI_INTEGRATION.md)
+1. Visit http://localhost:8080/docs for API documentation
+2. Test the analysis endpoints at `/api/v1/analysis/`
+3. Run the full platform test: `python3 test_pharmaceutical_platform.py`
 4. Start building your frontend integration
 
 ---

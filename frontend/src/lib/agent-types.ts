@@ -5,7 +5,7 @@ export interface ChatMessage {
   content: string;
 }
 
-export type AgentMode = 'openai' | 'gemini' | 'demo';
+export type AgentMode = 'gemini' | 'demo';
 
 export interface AgentChatResponse {
   reply: string;

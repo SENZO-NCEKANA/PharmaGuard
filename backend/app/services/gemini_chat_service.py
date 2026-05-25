@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 
 def _to_gemini_history(messages: list[dict[str, str]]) -> tuple[list[dict], str]:
-    """Convert OpenAI-style messages to Gemini history + latest user text."""
+    """Convert chat messages to Gemini history + latest user text."""
     turns: list[tuple[str, str]] = []
     for msg in messages:
         role = msg.get("role", "user")

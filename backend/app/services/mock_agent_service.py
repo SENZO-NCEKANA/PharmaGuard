@@ -1,5 +1,5 @@
 """
-Mock agent responses for DEMO_MODE or when OpenAI is not configured.
+Mock agent responses for DEMO_MODE or when Gemini is not configured.
 """
 
 import logging
@@ -95,13 +95,13 @@ def chat_mock(messages: list[dict[str, str]]) -> dict[str, Any]:
             "mode": "demo",
         }
 
-    if any(k in text for k in ("openai", "api key", "demo mode", "live", "enable")):
+    if any(k in text for k in ("gemini", "api key", "demo mode", "live", "enable")):
         return {
             "reply": (
-                "To use **live OpenAI** responses (instead of demo mode):\n\n"
-                "1. Set `OPENAI_API_KEY=sk-...` in `backend/.env`\n"
-                "2. Set `DEMO_MODE=false`\n"
-                "3. Optionally set `OPENAI_MODEL=gpt-4o-mini`\n"
+                "To use **live Gemini** responses (instead of demo mode):\n\n"
+                "1. Get a free key at https://aistudio.google.com/app/apikey\n"
+                "2. Set `GEMINI_API_KEY=your-key` in `backend/.env`\n"
+                "3. Set `DEMO_MODE=false`\n"
                 "4. Restart the backend server\n\n"
                 "The API key stays on the server only — never put it in the frontend."
             ),
@@ -122,14 +122,14 @@ def chat_mock(messages: list[dict[str, str]]) -> dict[str, Any]:
 
     return {
         "reply": (
-            "I'm running in **demo mode** (no OpenAI API key or `DEMO_MODE=true`).\n\n"
+            "I'm running in **demo mode** (no Gemini API key or `DEMO_MODE=true`).\n\n"
             "I can help you understand:\n"
             "- **Name Analysis** — look-alike brand names\n"
             "- **Packaging Analysis** — OCR + compliance checklist\n"
             "- **Risk Assessment** — regulatory classification\n"
             "- **Surveillance** — catalog monitoring\n\n"
             "Try asking about one of these, or visit `/features`. "
-            "For live AI, configure `OPENAI_API_KEY` and set `DEMO_MODE=false` in the backend."
+            "For live AI, configure `GEMINI_API_KEY` and set `DEMO_MODE=false` in the backend."
         ),
         "mode": "demo",
     }

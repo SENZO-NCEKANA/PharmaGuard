@@ -35,4 +35,3 @@ def get_db():
         db.close()
 
 
-# Made with Bob

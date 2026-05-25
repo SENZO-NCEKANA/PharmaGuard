@@ -46,7 +46,7 @@ export default function SiteFooter() {
         </div>
         <Separator className="mb-8" />
         <p className="text-center text-sm text-muted-foreground">
-          &copy; {new Date().getFullYear()} PharmaGuard AI. All rights reserved. | Made with Bob
+          &copy; {new Date().getFullYear()} PharmaGuard AI. All rights reserved.
         </p>
       </div>
     </footer>

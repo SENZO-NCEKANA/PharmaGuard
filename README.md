@@ -24,10 +24,10 @@ This platform helps pharmaceutical companies, regulators (SAHPRA), and healthcar
 ✅ **Name Similarity Detection** - LASA (Look-Alike Sound-Alike) risk analysis
 ✅ **Packaging Similarity Detection** - Computer vision-based comparison
 ✅ **OCR Label Extraction** - Automated field extraction from packaging
-✅ **AI-Powered Text Analysis** - OpenAI GPT integration for pharmaceutical analysis
+✅ **AI-Powered Text Analysis** - Google Gemini integration for pharmaceutical analysis
 ✅ **Risk Scoring Engine** - Explainable AI-driven risk assessment
 ✅ **Post-Market Surveillance** - Field reporting and counterfeit detection
-✅ **SAHPRA Compliance** - Aligned with South African regulations
+✅ **Regulatory Compliance** - Aligned with South African medicines regulations
 ✅ **Audit Trail** - Complete logging for regulatory requirements
 
 ---
@@ -231,7 +231,7 @@ npm run test:coverage
 
 ### Core Endpoints
 
-#### OpenAI-Powered Analysis
+#### AI-Powered Analysis
 
 **Text Analysis**
 ```http
@@ -281,7 +281,7 @@ Content-Type: application/json
 }
 ```
 
-See [OpenAI Integration Guide](./docs/OPENAI_INTEGRATION.md) for detailed documentation.
+See the [API docs](http://localhost:8080/docs) for full endpoint reference.
 
 #### Name Analysis
 ```http
@@ -341,11 +341,9 @@ AZURE_STORAGE_CONNECTION_STRING="..."
 USE_GPU=true
 MODEL_CACHE_DIR="/app/models"
 
-# OpenAI Configuration
-OPENAI_API_KEY="sk-your-api-key-here"
-OPENAI_MODEL="gpt-4"
-OPENAI_MAX_TOKENS=2000
-OPENAI_TEMPERATURE=0.7
+# Google Gemini
+GEMINI_API_KEY="your-gemini-api-key-here"
+GEMINI_MODEL="gemini-2.5-flash"
 ```
 
 ### Frontend Environment Variables
@@ -359,15 +357,15 @@ NEXT_PUBLIC_APP_NAME="Pharma Similarity Platform"
 
 ## 🤖 AI Models
 
-### OpenAI GPT Integration
-- **Primary Model:** GPT-4
-- **Fallback:** GPT-3.5-turbo
+### Google Gemini
+- **Primary Model:** `gemini-2.5-flash`
+- **Fallback:** `gemini-2.5-pro` (automatic, with rate-limit retry)
 - **Use Cases:**
   - Pharmaceutical text analysis
   - Entity extraction (drugs, dosages, manufacturers)
   - Product comparison and similarity detection
-  - Classification and risk assessment
-- **Documentation:** [OpenAI Integration Guide](./docs/OPENAI_INTEGRATION.md)
+  - Reporting agent — risk summaries and regulatory narratives
+- **Demo mode:** Set `DEMO_MODE=true` to run without an API key (mock responses)
 
 ### OCR
 - **Primary:** PaddleOCR
@@ -557,8 +555,7 @@ The platform implements:
 - [Architecture Plan](./ARCHITECTURE_PLAN.md)
 - [Implementation Plan](./IMPLEMENTATION_PLAN.md)
 - [Technology Stack](./TECH_STACK.md)
-- [OpenAI Integration Guide](./docs/OPENAI_INTEGRATION.md)
-- [API Documentation](http://localhost:8000/docs)
+- [API Documentation](http://localhost:8080/docs)
 
 ### Contact
 - **Email:** support@pharma-platform.co.za
