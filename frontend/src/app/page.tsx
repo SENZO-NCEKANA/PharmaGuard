@@ -2,55 +2,55 @@ import Link from 'next/link';
 import {
   ArrowRight,
   BarChart3,
+  Database,
   Eye,
   FileSearch,
   Package,
-  Play,
   ShieldCheck,
   Sparkles,
   TrendingUp,
-  Users,
 } from 'lucide-react';
 import PageShell from '@/components/layout/PageShell';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
-const stats = [
-  { value: '99.8%', label: 'Accuracy Rate' },
-  { value: '50K+', label: 'Products Analyzed' },
-  { value: '<2s', label: 'Analysis Time' },
-  { value: '24/7', label: 'Monitoring' },
+// How a name check is scored. The numbers come from backend/app/nlp/similarity.py.
+const scoring = [
+  { value: '35%', label: 'Sound' },
+  { value: '35%', label: 'Spelling' },
+  { value: '30%', label: 'Meaning' },
+  { value: '75+', label: 'Counts as high risk' },
 ];
 
 const features = [
   {
     href: '/features/name',
     title: 'Name Analysis',
-    description: 'Phonetic and semantic analysis to detect similar pharmaceutical names.',
+    description: 'Compares a new medicine name with existing ones by sound, spelling and meaning.',
     icon: FileSearch,
   },
   {
     href: '/features/packaging',
     title: 'Packaging Analysis',
-    description: 'OCR and visual comparison of packaging labels and design elements.',
+    description: 'Reads the text on two packaging photos, checks each label for required details and compares the two.',
     icon: Package,
   },
   {
     href: '/features/risk',
     title: 'Risk Assessment',
-    description: 'Explainable AI risk scores for regulatory compliance decisions.',
+    description: 'Classifies a product and suggests a risk category, with a confidence score.',
     icon: BarChart3,
   },
   {
     href: '/features/surveillance',
     title: 'Surveillance',
-    description: 'Post-market monitoring and real-time counterfeit detection.',
+    description: 'Checks one product against a list of others for names that are easy to confuse.',
     icon: Eye,
   },
 ];
 
-const techStack = ['PaddleOCR', 'PyTorch', 'Transformers', 'FAISS', 'FastAPI', 'Next.js'];
+const techStack = ['Next.js', 'FastAPI', 'PostgreSQL', 'Sentence Transformers', 'PyTorch', 'Tesseract OCR'];
 
 export default function Home() {
   return (
@@ -67,8 +67,8 @@ export default function Home() {
             <span className="text-gradient">detection platform</span>
           </h1>
           <p className="text-lg md:text-xl text-muted-foreground mb-10 max-w-2xl mx-auto leading-relaxed">
-            Advanced analysis for South African regulatory compliance, counterfeit detection, and post-market
-            surveillance — built for regulatory teams.
+            Flags medicine names and packaging that are easy to confuse, for a pharmacist or regulatory
+            team to review.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center items-center">
             <Link href="/features/name" className={cn(buttonVariants({ variant: 'primary', size: 'lg' }))}>
@@ -79,15 +79,18 @@ export default function Home() {
               href="/features/packaging"
               className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}
             >
-              <Play className="w-5 h-5 mr-2" />
-              Watch Demo
+              <Package className="w-5 h-5 mr-2" />
+              Compare Packaging
             </Link>
           </div>
         </div>
 
-        {/* Stats */}
-        <div className="max-w-5xl mx-auto mt-20 grid grid-cols-2 md:grid-cols-4 gap-4 fade-in-delay-1">
-          {stats.map((stat) => (
+        {/* Scoring */}
+        <p className="mt-20 mb-4 text-center text-sm text-muted-foreground fade-in-delay-1">
+          How a name check is scored, out of 100
+        </p>
+        <div className="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4 fade-in-delay-1">
+          {scoring.map((stat) => (
             <div key={stat.label} className="glass-panel p-6 text-center">
               <div className="text-3xl md:text-4xl font-display font-bold text-foreground mb-1">
                 {stat.value}
@@ -102,9 +105,9 @@ export default function Home() {
       <section id="features" className="py-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-14 fade-in-delay-2">
-            <h2 className="text-3xl md:text-4xl font-display font-bold mb-4">Powerful features</h2>
+            <h2 className="text-3xl md:text-4xl font-display font-bold mb-4">What it does</h2>
             <p className="text-muted-foreground text-lg max-w-xl mx-auto">
-              Comprehensive pharmaceutical analysis powered by cutting-edge AI
+              Four checks for medicine names, packaging and product details
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 fade-in-delay-3">
@@ -148,16 +151,12 @@ export default function Home() {
                 in South Africa
               </h2>
               <p className="text-foreground/80 text-lg leading-relaxed mb-6">
-                PharmaGuard is an AI-powered pharmaceutical similarity detection platform
-                that helps regulatory teams identify Look-Alike Sound-Alike (LASA) risks,
-                verify label compliance, and detect counterfeit packaging — before products
-                reach patients.
+                PharmaGuard looks for Look-Alike Sound-Alike (LASA) risks: medicines whose names
+                or packaging are similar enough to be mixed up.
               </p>
               <p className="text-foreground/70 leading-relaxed mb-8">
-                Developed to support South Africa&apos;s medicines regulatory framework, our
-                platform combines computer vision, natural language processing, and
-                explainable AI to provide traceable, audit-ready risk assessments that
-                stand up to regulatory scrutiny.
+                It is a personal project and a decision-support tool. It points out possible
+                problems, and a qualified person decides what to do about them.
               </p>
 
               {/* Value props */}
@@ -165,18 +164,18 @@ export default function Home() {
                 {[
                   {
                     icon: ShieldCheck,
-                    title: 'Regulatory-grade analysis',
-                    text: 'Every risk score is explainable and backed by cited regulatory guidelines.',
+                    title: 'A score and a risk level',
+                    text: 'Each match shows how similar the names are and how risky that is, with recommendations.',
                   },
                   {
                     icon: TrendingUp,
-                    title: 'Continuous surveillance',
-                    text: 'Automated nightly scans flag new LASA risks as the product catalog grows.',
+                    title: 'Nightly scan',
+                    text: 'A scheduled job compares all saved products and flags names that are too close.',
                   },
                   {
-                    icon: Users,
-                    title: 'Built for teams',
-                    text: 'Audit logs, monitoring dashboards, and digest reports for compliance workflows.',
+                    icon: Database,
+                    title: 'Saved results',
+                    text: 'Every check is stored in PostgreSQL, and a dashboard shows the scheduled reports.',
                   },
                 ].map(({ icon: Icon, title, text }) => (
                   <div key={title} className="flex gap-4">
@@ -192,24 +191,11 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Right — tech stack + quick stats */}
-            <div className="space-y-8">
-              {/* Mini stat cards */}
-              <div className="grid grid-cols-2 gap-4">
-                {stats.map((stat) => (
-                  <div key={stat.label} className="glass-panel p-5 text-center">
-                    <div className="text-2xl md:text-3xl font-display font-bold text-primary mb-1">
-                      {stat.value}
-                    </div>
-                    <p className="text-sm font-medium text-foreground/70">{stat.label}</p>
-                  </div>
-                ))}
-              </div>
-
-              {/* Tech stack */}
+            {/* Right — tech stack */}
+            <div>
               <div className="glass-panel p-6">
                 <p className="text-xs font-semibold text-foreground/50 uppercase tracking-widest mb-4">
-                  Powered by
+                  Built with
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {techStack.map((tech) => (
@@ -233,15 +219,14 @@ export default function Home() {
           <Card className="border-primary/20 bg-card/80 overflow-hidden relative">
             <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-accent/5 pointer-events-none" />
             <CardHeader className="text-center relative">
-              <CardTitle className="text-3xl md:text-4xl font-display">Ready to get started?</CardTitle>
+              <CardTitle className="text-3xl md:text-4xl font-display">Try it with a medicine name</CardTitle>
               <CardDescription className="text-base max-w-lg mx-auto">
-                Join leading pharmaceutical companies in ensuring product safety and regulatory
-                compliance.
+                Enter a new name and a few existing ones, and see which are too close.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col sm:flex-row gap-3 justify-center pb-8 relative">
               <Link href="/features/name" className={cn(buttonVariants({ variant: 'primary', size: 'lg' }))}>
-                Start Free Trial
+                Check a Name
               </Link>
               <Link href="/features" className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}>
                 Explore Features

@@ -6,7 +6,7 @@ export default function SurveillancePage() {
   return (
     <FeatureLayout
       title="Post-Market Surveillance"
-      description="Monitor a product against your catalog to flag naming conflicts and potential counterfeit risks in real time."
+      description="Check one product against a list of others for names that are easy to confuse."
       icon={Eye}
     >
       <SimilarityDetectionForm
