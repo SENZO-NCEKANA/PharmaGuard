@@ -75,6 +75,7 @@ azure-storage-blob==12.19.0
 redis>=5.0.1
 hiredis==2.3.2
 celery[redis]==5.3.6
+kombu<5.7  # 5.7 needs redis 6.1 or later, but this Celery needs redis below 6
 
 # Logging & Monitoring
 loguru==0.7.2

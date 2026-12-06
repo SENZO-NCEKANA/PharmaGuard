@@ -41,7 +41,7 @@ def search_products(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """
-    Semantic search over registered products using FAISS + sentence-transformers.
+    Semantic search over registered products using sentence-transformers.
     Falls back to SQL ILIKE when the vector index has not been built yet.
     """
     from app.vector.product_index import get_product_index

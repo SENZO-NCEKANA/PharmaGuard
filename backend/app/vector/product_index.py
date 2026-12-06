@@ -6,16 +6,16 @@ a dot-product matrix multiply gives exact cosine similarities in <5ms for a
 pharmaceutical catalog.
 
 Public API:
-    from app.vector.product_index import (
-        get_product_index, invalidate_product_index
-    )
-    index = get_product_index()   # thread-safe singleton, loads on first call
+    from app.vector.product_index import get_product_index
+
+    index = get_product_index()   # loads on first call, and again after a rebuild
     if index and index.is_loaded:
         results = index.search("Panado 500mg", top_k=10)
 """
 
 import json
 import logging
+import os
 import threading
 from pathlib import Path
 from typing import Any
@@ -39,12 +39,8 @@ def _product_text(p: Any) -> str:
     return " ".join(parts)
 
 
-def _vec_path() -> Path:
-    return Path(settings.FAISS_INDEX_PATH + "_vecs.npy")
-
-
-def _meta_path() -> Path:
-    return Path(settings.FAISS_INDEX_PATH + "_meta.json")
+def _index_path() -> Path:
+    return Path(settings.FAISS_INDEX_PATH + ".npz")
 
 
 class ProductIndex:
@@ -85,12 +81,15 @@ class ProductIndex:
             show_progress_bar=False,
         ).astype(np.float32)
 
-        vp = _vec_path()
-        mp = _meta_path()
-        vp.parent.mkdir(parents=True, exist_ok=True)
-        np.save(str(vp), vecs)
-        with open(str(mp), "w", encoding="utf-8") as fh:
-            json.dump(meta, fh, ensure_ascii=False)
+        # Save vectors and names in one file, under a temporary name, and then swap
+        # it in. Another process can load the index at any moment, and must never
+        # get half a file or names that don't match the vectors.
+        path = _index_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(f".{os.getpid()}.tmp")
+        with open(tmp, "wb") as fh:
+            np.savez(fh, vecs=vecs, meta=json.dumps(meta))
+        os.replace(tmp, path)
 
         with self._lock:
             self._vecs = vecs
@@ -109,15 +108,14 @@ class ProductIndex:
     # ------------------------------------------------------------------
 
     def load(self) -> bool:
-        vp = _vec_path()
-        mp = _meta_path()
-        if not vp.exists():
-            logger.debug("ProductIndex: no vectors on disk at %s", vp)
+        path = _index_path()
+        if not path.exists():
+            logger.debug("ProductIndex: no index on disk at %s", path)
             return False
         try:
-            self._vecs = np.load(str(vp)).astype(np.float32)
-            with open(str(mp), encoding="utf-8") as fh:
-                self._meta = json.load(fh)
+            with np.load(path) as data:
+                self._vecs = data["vecs"]
+                self._meta = json.loads(str(data["meta"]))
             self._loaded = True
             logger.info("ProductIndex loaded: %d products", len(self._meta))
             return True
@@ -163,37 +161,34 @@ class ProductIndex:
 # ---------------------------------------------------------------------------
 
 _instance: ProductIndex | None = None
+_instance_version: tuple[int, int] | None = None
 _singleton_lock = threading.Lock()
-_init_attempted = False
+
+
+def _version_on_disk() -> tuple[int, int] | None:
+    """Identify the index file that is on disk now, or None if there isn't one."""
+    try:
+        info = _index_path().stat()
+    except FileNotFoundError:
+        return None
+    return info.st_ino, info.st_mtime_ns
 
 
 def get_product_index() -> ProductIndex | None:
     """
     Return the loaded ProductIndex singleton, or None if the index has not
     been built yet (triggers a graceful SQL fallback in the search endpoint).
+
+    The index stays in memory until the file on disk changes. The rebuild may run
+    in a Celery worker, which is a separate process and can't update this one.
     """
-    global _instance, _init_attempted
+    global _instance, _instance_version
 
-    if _instance is not None and _instance.is_loaded:
+    with _singleton_lock:
+        version = _version_on_disk()
+        if version is not None and version != _instance_version:
+            index = ProductIndex()
+            if index.load():
+                _instance = index
+                _instance_version = version
         return _instance
-
-    with _singleton_lock:
-        if _instance is not None and _instance.is_loaded:
-            return _instance
-        if _init_attempted:
-            return _instance
-        _init_attempted = True
-        inst = ProductIndex()
-        if inst.load():
-            _instance = inst
-
-    return _instance
-
-
-def invalidate_product_index() -> None:
-    """Reset the singleton so the next search reloads from disk."""
-    global _instance, _init_attempted
-    with _singleton_lock:
-        _instance = None
-        _init_attempted = False
-    logger.debug("ProductIndex singleton invalidated")

@@ -54,7 +54,7 @@ _SCHEDULE_META = [
     {
         "task": "rebuild_product_index",
         "cron": "0 1 * * 6",
-        "description": ("Rebuild FAISS product search index (Saturday 01:00 UTC)"),
+        "description": ("Rebuild the product search index (Saturday 01:00 UTC)"),
     },
 ]
 

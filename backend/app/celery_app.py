@@ -23,9 +23,17 @@ class _CeleryConfig:
     worker_prefetch_multiplier = 1  # one task at a time per worker slot
 
 
-celery_app = Celery("pharma_guard")
+celery_app = Celery(
+    "pharma_guard",
+    # The files that define tasks. A worker imports them when it starts, and
+    # rejects any task it has not imported.
+    include=[
+        "app.tasks.analysis_tasks",
+        "app.tasks.index_tasks",
+        "app.tasks.scheduled_tasks",
+    ],
+)
 celery_app.config_from_object(_CeleryConfig)
-celery_app.autodiscover_tasks(["app.tasks"])
 
 # ---------------------------------------------------------------------------
 # Celery Beat — recurring scheduled tasks
