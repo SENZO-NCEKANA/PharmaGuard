@@ -39,6 +39,10 @@ jobs:
         working-directory: ./frontend
         run: npm run type-check
 
+      - name: Run tests
+        working-directory: ./frontend
+        run: npm test -- --ci
+
       - name: Build application
         working-directory: ./frontend
         env:

@@ -139,25 +139,26 @@ export async function checkAnalysisHealth(): Promise<boolean> {
 // ---------------------------------------------------------------------------
 
 export interface Product {
-  id: number;
+  id: string;
   product_name: string;
   active_ingredient: string;
   strength?: string;
   manufacturer?: string;
-  dosage_form?: string;
   risk_level?: string;
 }
 
+// Same fields as ProductListResponse in backend/app/schemas/product.py
 export interface ProductsResponse {
-  products: Product[];
+  items: Product[];
   total: number;
-  skip: number;
-  limit: number;
+  page: number;
+  page_size: number;
+  pages: number;
 }
 
 export interface ProductSearchResult {
   product: Product;
-  score: number;
+  score: number | null; // null until the search index has been built
   index_size?: number;
 }
 
