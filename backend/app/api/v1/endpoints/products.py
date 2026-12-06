@@ -2,6 +2,7 @@
 Product API endpoints.
 """
 
+import logging
 from typing import Any
 from uuid import UUID
 
@@ -16,8 +17,21 @@ from app.schemas.product import (
     ProductResponse,
     ProductUpdate,
 )
+from app.tasks.index_tasks import rebuild_product_index
+from app.tasks.task_runner import submit_task
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+
+def _rebuild_search_index() -> None:
+    """Rebuild the search index in the background, after a product has been saved."""
+    try:
+        submit_task(rebuild_product_index)
+    except Exception:
+        # Not fatal: the product is saved, and a scheduled job rebuilds the index.
+        logger.warning("Could not start the search index rebuild", exc_info=True)
 
 
 @router.get("/search", summary="Semantic product search")
@@ -113,13 +127,7 @@ def create_product(
     db.commit()
     db.refresh(product)
 
-    try:
-        from app.tasks.index_tasks import rebuild_product_index
-
-        rebuild_product_index.delay()
-    except Exception:
-        pass  # non-fatal — index will be rebuilt by scheduled job
-
+    _rebuild_search_index()
     return product
 
 
@@ -144,13 +152,7 @@ def update_product(
     db.commit()
     db.refresh(product)
 
-    try:
-        from app.tasks.index_tasks import rebuild_product_index
-
-        rebuild_product_index.delay()
-    except Exception:
-        pass  # non-fatal
-
+    _rebuild_search_index()
     return product
 
 

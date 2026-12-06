@@ -16,6 +16,8 @@ from app.services.document_service import (
     ingest_document,
     list_documents,
 )
+from app.tasks.index_tasks import rebuild_document_store_task
+from app.tasks.task_runner import submit_task
 
 logger = logging.getLogger(__name__)
 
@@ -67,10 +69,7 @@ async def upload_document(
 
     # Queue background embedding
     try:
-        from app.celery_app import celery_app
-
-        task = celery_app.send_task("rebuild_document_store")
-        task_id = task.id
+        task_id = submit_task(rebuild_document_store_task)
     except Exception as exc:
         logger.warning("Could not queue rebuild_document_store: %s", exc)
         task_id = None
@@ -120,10 +119,7 @@ def remove_document(doc_id: str) -> dict[str, Any]:
 
     task_id = None
     try:
-        from app.celery_app import celery_app
-
-        task = celery_app.send_task("rebuild_document_store")
-        task_id = task.id
+        task_id = submit_task(rebuild_document_store_task)
     except Exception as exc:
         logger.warning("Could not queue rebuild_document_store after delete: %s", exc)
 
