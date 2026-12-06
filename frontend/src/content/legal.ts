@@ -16,7 +16,7 @@ export const LEGAL_LAST_UPDATED = 'May 17, 2026';
 export const privacyPolicy: LegalDocumentContent = {
   title: 'Privacy Policy',
   subtitle: 'How PharmaGuard handles information you submit through this website.',
-  lastUpdated: LEGAL_LAST_UPDATED,
+  lastUpdated: 'December 6, 2026',
   sections: [
     {
       title: 'Overview',
@@ -37,21 +37,22 @@ export const privacyPolicy: LegalDocumentContent = {
     {
       title: 'How we use information',
       paragraphs: [
-        'Submitted data is used solely to run the analysis you requested and display results in your browser. We do not sell personal information. We do not use your submissions for third-party advertising in this application.',
-        'If your organisation deploys PharmaGuard with additional logging, analytics, or databases, those practices are governed by your operator\'s policies in addition to this notice.',
+        'Submitted data is used to run the analysis you requested and to show you the result. The result is also saved (see "Data retention"). Your data is not sold or used for advertising.',
+        'If your organisation deploys PharmaGuard with additional logging or analytics, those practices are governed by your operator\'s policies in addition to this notice.',
       ],
     },
     {
       title: 'Data retention',
       paragraphs: [
-        'In the default local/demo configuration, analysis inputs are processed to generate a response and are not designed for long-term retention on the platform. Backend logs or optional database features, if enabled by your administrator, may retain data for a limited period for debugging or audit purposes.',
+        'Each check is saved in the database of the server you use: the names and descriptions you entered, the text read from packaging images, and the result. The images themselves are not saved. The text of a document that you upload is kept until you delete the document.',
+        'Nothing is deleted automatically. Whoever runs the server can delete old records from the database.',
       ],
     },
     {
       title: 'Sharing',
       paragraphs: [
-        'We do not share your analysis inputs with third parties except as required to operate the service (for example, sending requests to the configured analysis API on your network) or as required by law.',
-        'If you use cloud AI providers in a production deployment, your administrator should disclose which subprocessors receive data.',
+        'If the server has a Google Gemini API key, your inputs may be sent to Google to be analysed. This includes chat messages and any image you give to the AI agent. Without a key, they stay on the server.',
+        'Your inputs are not shared with anyone else, except as required by law.',
       ],
     },
     {
