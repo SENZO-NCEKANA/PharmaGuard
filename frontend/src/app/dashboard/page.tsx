@@ -41,12 +41,9 @@ export default function DashboardOverview() {
   });
 
   const digest = digestQ.data ?? [];
-  const highRisk = digest.filter((r) => {
-    const res = r.result as Record<string, unknown> | null;
-    return res && (res.risk_level === 'HIGH' || res.highest_risk === 'HIGH');
-  }).length;
-
   const lastScan = digest.find((r) => r.report_type === 'nightly_scan');
+  // Counted by nightly_duplicate_scan in backend/app/tasks/scheduled_tasks.py
+  const highRisk = lastScan?.result.high_risk_count as number | undefined;
 
   return (
     <div className="max-w-6xl mx-auto">
@@ -68,7 +65,7 @@ export default function DashboardOverview() {
           value={highRisk}
           icon={AlertTriangle}
           loading={digestQ.isLoading}
-          accent={highRisk > 0 ? 'danger' : 'success'}
+          accent={highRisk === undefined ? 'default' : highRisk > 0 ? 'danger' : 'success'}
         />
         <StatCard
           label="Last Scan"
@@ -77,7 +74,7 @@ export default function DashboardOverview() {
           loading={digestQ.isLoading}
         />
         <StatCard
-          label="Reports (30 days)"
+          label="Recent Reports"
           value={digest.length}
           icon={Layers}
           loading={digestQ.isLoading}
