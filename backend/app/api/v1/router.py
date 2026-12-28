@@ -36,4 +36,3 @@ api_router.include_router(documents.router, prefix="/documents", tags=["document
 #     prefix="/surveillance",
 #     tags=["surveillance"]
 # )
-

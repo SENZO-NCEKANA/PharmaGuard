@@ -12,20 +12,27 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.celery_app import celery_app
 from app.db.base import get_db
 from app.services.report_service import get_analysis_reports
+from app.tasks.index_tasks import rebuild_document_store_task, rebuild_product_index
+from app.tasks.scheduled_tasks import (
+    nightly_digest_report,
+    nightly_duplicate_scan,
+    weekly_high_risk_sweep,
+)
+from app.tasks.task_runner import submit_task
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
+# Tasks that can be started by hand, by name
 _ALLOWED_TASKS = {
-    "nightly_duplicate_scan",
-    "nightly_digest_report",
-    "weekly_high_risk_sweep",
-    "rebuild_product_index",
-    "rebuild_document_store",
+    "nightly_duplicate_scan": nightly_duplicate_scan,
+    "nightly_digest_report": nightly_digest_report,
+    "weekly_high_risk_sweep": weekly_high_risk_sweep,
+    "rebuild_product_index": rebuild_product_index,
+    "rebuild_document_store": rebuild_document_store_task,
 }
 
 _SCHEDULE_META = [
@@ -47,7 +54,7 @@ _SCHEDULE_META = [
     {
         "task": "rebuild_product_index",
         "cron": "0 1 * * 6",
-        "description": ("Rebuild FAISS product search index (Saturday 01:00 UTC)"),
+        "description": ("Rebuild the product search index (Saturday 01:00 UTC)"),
     },
 ]
 
@@ -78,12 +85,12 @@ def trigger_task(task_name: str) -> dict[str, Any]:
             status_code=status.HTTP_404_NOT_FOUND,
             detail=(f"Unknown task '{task_name}'. " f"Allowed: {sorted(_ALLOWED_TASKS)}"),
         )
-    task = celery_app.send_task(task_name)
+    task_id = submit_task(_ALLOWED_TASKS[task_name])
     return {
-        "task_id": task.id,
+        "task_id": task_id,
         "task_name": task_name,
         "status": "pending",
-        "message": (f"{task_name} queued — " f"poll /analysis/tasks/{task.id} for result"),
+        "message": (f"{task_name} queued — " f"poll /analysis/tasks/{task_id} for result"),
     }
 
 

@@ -1,18 +1,14 @@
 """
-In-process task runner — fallback when Celery/Redis is unavailable.
+Starts background jobs, with a fallback for when Celery/Redis is unavailable.
 
-When the broker is unreachable, tasks run in a local ThreadPoolExecutor.
-Results are stored in an in-memory registry so the polling endpoint
-can retrieve them with the same interface used for Celery tasks.
+submit_task() sends a job to a Celery worker if one is running. Otherwise the
+job runs in a local ThreadPoolExecutor, and its result is stored in an
+in-memory registry. The polling endpoint reads both through one interface.
 
 Usage:
-    from app.tasks.task_runner import is_celery_available, submit_local
-    from app.tasks.task_runner import get_local_status
+    from app.tasks.task_runner import submit_task
 
-    if is_celery_available():
-        task_id = celery_task.delay(*args).id
-    else:
-        task_id = submit_local(celery_task.run, *args)
+    task_id = submit_task(celery_task, *args)
 """
 
 import logging
@@ -94,6 +90,16 @@ def is_celery_available() -> bool:
         return result
 
 
+def submit_task(celery_task: Any, *args: Any) -> str:
+    """
+    Submit a task via Celery when a worker is available, otherwise run it in
+    the local thread pool. Returns the task_id in both cases.
+    """
+    if is_celery_available():
+        return celery_task.delay(*args).id
+    return submit_local(celery_task.run, *args)
+
+
 def submit_local(task_fn: Any, *args: Any) -> str:
     """
     Submit a task function to the local thread pool.
@@ -105,6 +111,12 @@ def submit_local(task_fn: Any, *args: Any) -> str:
         _registry[task_id] = future
     logger.debug("Local task submitted: %s", task_id)
     return task_id
+
+
+def is_local_task(task_id: str) -> bool:
+    """Return True if this process runs (or ran) the task itself."""
+    with _registry_lock:
+        return task_id in _registry
 
 
 def get_local_status(task_id: str) -> dict[str, Any]:

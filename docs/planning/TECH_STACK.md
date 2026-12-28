@@ -1,5 +1,7 @@
 # Technology Stack & Dependencies
 
+> **This plan was written in May 2026, before the build.** It describes things that were never built, such as login, a mobile app and Azure storage. The [README](../../README.md) describes the app as it is.
+
 **Project:** Pharmaceutical Similarity Detection Platform  
 **Version:** 1.0  
 **Last Updated:** 2026-05-16

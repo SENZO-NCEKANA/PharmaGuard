@@ -18,10 +18,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js 20
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '20'
           cache: 'npm'
@@ -39,15 +39,12 @@ jobs:
         working-directory: ./frontend
         run: npm run type-check
 
+      - name: Run tests
+        working-directory: ./frontend
+        run: npm test -- --ci
+
       - name: Build application
         working-directory: ./frontend
         env:
           NEXT_PUBLIC_API_URL: http://localhost:8000
         run: npm run build
-
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: frontend-build
-          path: frontend/.next/
-          retention-days: 7

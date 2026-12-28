@@ -7,7 +7,7 @@ Checks (in order):
   3. Phonetic score — jellyfish (graceful if absent)
   4. compute_name_similarity — output shape, thresholds, LASA pair
   5. compute_risk_score — weight logic, risk levels, regulatory flags
-  6. ProductIndex — in-memory build + search (skipped if no sentence model)
+  6. ProductIndex — build + search in a temporary folder (skipped if no sentence model)
 
 Run:
   cd backend
@@ -16,6 +16,7 @@ Run:
 
 import os
 import sys
+import tempfile
 from types import SimpleNamespace
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -55,6 +56,7 @@ print("════════════════════════�
 print("[ 1 ] Imports")
 imports_ok = False
 try:
+    from app.core.config import settings
     from app.nlp.similarity import (
         compute_name_similarity,
         _phonetic_score,
@@ -281,7 +283,7 @@ if imports_ok:
     )
 
 # ---------------------------------------------------------------------------
-# 6. ProductIndex — in-memory build + search
+# 6. ProductIndex — build + search in a temporary folder
 # ---------------------------------------------------------------------------
 print("\n[ 6 ] ProductIndex build & search")
 if imports_ok:
@@ -311,6 +313,11 @@ if imports_ok:
                 ("Ibuprofen 400mg", "Ibuprofen", "400mg"),
             ])
         ]
+
+        # build() saves the index to disk. Use a temporary folder, so that these
+        # samples don't replace the real search index.
+        tmp = tempfile.TemporaryDirectory()
+        settings.FAISS_INDEX_PATH = os.path.join(tmp.name, "index")
 
         idx = ProductIndex()
         try:

@@ -261,4 +261,3 @@ def classify_product_mock(text: str) -> dict[str, Any]:
 def detect_similarity_risk_mock(text1: str, text2: str) -> dict[str, Any]:
     """Detect similarity risk between products using mock service."""
     return mock_service.detect_similarity_risk(text1, text2)
-

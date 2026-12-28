@@ -14,6 +14,7 @@ import logging
 from typing import Any
 from uuid import UUID
 
+from celery.result import AsyncResult
 from fastapi import (
     APIRouter,
     Depends,
@@ -23,6 +24,7 @@ from fastapi import (
     UploadFile,
     status,
 )
+from redis.exceptions import RedisError
 from sqlalchemy.orm import Session
 
 from app.celery_app import celery_app
@@ -61,27 +63,13 @@ from app.tasks.analysis_tasks import (
 from app.tasks.task_runner import (
     get_local_status,
     is_celery_available,
-    submit_local,
+    is_local_task,
+    submit_task,
 )
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
-
-
-# ---------------------------------------------------------------------------
-# Internal helper
-# ---------------------------------------------------------------------------
-
-
-def _submit(celery_task: Any, *args: Any) -> str:
-    """
-    Submit a task via Celery when the broker is available, otherwise run
-    it in the local thread pool.  Returns the task_id in both cases.
-    """
-    if is_celery_available():
-        return celery_task.delay(*args).id
-    return submit_local(celery_task.run, *args)
 
 
 # ---------------------------------------------------------------------------
@@ -96,7 +84,7 @@ def _submit(celery_task: Any, *args: Any) -> str:
     summary="Analyze pharmaceutical text (async)",
 )
 def analyze_text(request: TextAnalysisRequest) -> TaskSubmittedResponse:
-    task_id = _submit(run_analyze_text, request.text, request.analysis_type or "general")
+    task_id = submit_task(run_analyze_text, request.text, request.analysis_type or "general")
     return TaskSubmittedResponse(task_id=task_id, status="pending", message="Text analysis queued")
 
 
@@ -109,7 +97,7 @@ def analyze_text(request: TextAnalysisRequest) -> TaskSubmittedResponse:
 def extract_entities(
     request: EntityExtractionRequest,
 ) -> TaskSubmittedResponse:
-    task_id = _submit(run_extract_entities, request.text)
+    task_id = submit_task(run_extract_entities, request.text)
     return TaskSubmittedResponse(
         task_id=task_id,
         status="pending",
@@ -126,7 +114,7 @@ def extract_entities(
 def compare_pharmaceutical_products(
     request: ProductComparisonRequest,
 ) -> TaskSubmittedResponse:
-    task_id = _submit(
+    task_id = submit_task(
         run_compare_products,
         request.product1_name,
         request.product1_description,
@@ -149,7 +137,7 @@ def compare_pharmaceutical_products(
 def classify_pharmaceutical_product(
     request: ProductClassificationRequest,
 ) -> TaskSubmittedResponse:
-    task_id = _submit(
+    task_id = submit_task(
         run_classify_product,
         request.product_name,
         request.product_description,
@@ -170,7 +158,7 @@ def classify_pharmaceutical_product(
 def detect_product_similarity(
     request: SimilarityDetectionRequest,
 ) -> TaskSubmittedResponse:
-    task_id = _submit(
+    task_id = submit_task(
         run_detect_similarity,
         request.product_name,
         request.product_description,
@@ -199,7 +187,7 @@ async def compare_packaging_images(
 ) -> TaskSubmittedResponse:
     bytes1 = await image1.read()
     bytes2 = await image2.read()
-    task_id = _submit(
+    task_id = submit_task(
         run_compare_packaging,
         base64.b64encode(bytes1).decode(),
         base64.b64encode(bytes2).decode(),
@@ -229,22 +217,25 @@ async def compare_packaging_images(
     summary="Poll task status",
 )
 def get_task_status(task_id: str) -> TaskStatusResponse:
-    from celery.result import AsyncResult
+    # Tasks that ran in this process are not in Redis, so look here first.
+    # This must work when Redis is down, because that is when they are used.
+    if is_local_task(task_id):
+        return TaskStatusResponse(**get_local_status(task_id))
 
-    result = AsyncResult(task_id, app=celery_app)
-
-    # If Celery knows about this task (not PENDING), return Celery status
-    if result.state != "PENDING":
+    try:
+        result = AsyncResult(task_id, app=celery_app)
         return TaskStatusResponse(
             task_id=task_id,
             status=result.state,
             result=result.result if result.successful() else None,
             error=str(result.result) if result.failed() else None,
         )
-
-    # Fallback: check local in-process registry (broker may be unavailable)
-    local = get_local_status(task_id)
-    return TaskStatusResponse(**local)
+    except RedisError as exc:
+        logger.warning("Could not read task %s from Redis: %s", task_id, exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Cannot reach the job queue (Redis), so the status of this job is unknown.",
+        ) from exc
 
 
 # ---------------------------------------------------------------------------

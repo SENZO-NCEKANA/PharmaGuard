@@ -25,7 +25,6 @@ function NewProductForm({ onClose, onCreated }: { onClose: () => void; onCreated
     active_ingredient: '',
     strength: '',
     manufacturer: '',
-    dosage_form: '',
   });
   const [error, setError] = useState('');
 
@@ -46,7 +45,7 @@ function NewProductForm({ onClose, onCreated }: { onClose: () => void; onCreated
           </button>
         </div>
         <div className="space-y-4">
-          {(['product_name', 'active_ingredient', 'strength', 'manufacturer', 'dosage_form'] as const).map((field) => (
+          {(['product_name', 'active_ingredient', 'strength', 'manufacturer'] as const).map((field) => (
             <div key={field}>
               <label className="block text-sm font-medium mb-1 capitalize">
                 {field.replace('_', ' ')}{field === 'product_name' || field === 'active_ingredient' ? ' *' : ''}
@@ -99,7 +98,7 @@ export default function ProductsPage() {
   const isSearching = !!debouncedQuery;
   const products: Product[] = isSearching
     ? (searchQ.data?.results.map((r) => r.product) ?? [])
-    : (listQ.data?.products ?? []);
+    : (listQ.data?.items ?? []);
   const total = isSearching ? products.length : (listQ.data?.total ?? 0);
   const loading = isSearching ? searchQ.isLoading : listQ.isLoading;
 
@@ -161,10 +160,10 @@ export default function ProductsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {(isSearching ? searchQ.data!.results : products.map((p) => ({ product: p, score: 0 }))).map(
+                    {(isSearching ? searchQ.data!.results : products.map((p) => ({ product: p, score: null }))).map(
                       (row, i) => {
                         const p = 'product' in row ? row.product : row as Product;
-                        const score = 'score' in row ? row.score : undefined;
+                        const score = 'score' in row ? row.score : null;
                         return (
                           <tr key={p.id ?? i} className="hover:bg-secondary/30 transition-colors">
                             <td className="px-6 py-3 font-medium">{p.product_name}</td>
@@ -173,7 +172,11 @@ export default function ProductsPage() {
                             <td className="px-6 py-3 text-muted-foreground">{p.manufacturer ?? '—'}</td>
                             {isSearching && (
                               <td className="px-6 py-3">
-                                <Badge variant="default">{(score! * 100).toFixed(1)}%</Badge>
+                                {score === null ? (
+                                  '—'
+                                ) : (
+                                  <Badge variant="default">{(score * 100).toFixed(1)}%</Badge>
+                                )}
                               </td>
                             )}
                           </tr>

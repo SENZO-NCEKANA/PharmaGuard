@@ -52,13 +52,13 @@ export const faqItems: FaqItem[] = [
     category: 'Data & privacy',
     question: 'What happens to data I submit?',
     answer:
-      'When you run an analysis, your inputs (product names, descriptions, and packaging images) are sent to the analysis API to produce results. In a typical local or demo setup, data is processed for that request and is not used for advertising. See our Privacy Policy for full details on collection, use, and retention.',
+      'When you run an analysis, your inputs (product names, descriptions, and packaging images) are sent to the analysis API to produce results. The names, descriptions, packaging text and results are saved in the database. They are not used for advertising. See our Privacy Policy for full details on collection, use, and retention.',
   },
   {
     category: 'Data & privacy',
     question: 'Are packaging images stored permanently?',
     answer:
-      'In the default demo configuration, images are processed to extract text and compare packaging; they are not intended for long-term storage on the platform. Production deployments may configure databases or logging differently — your organisation should confirm retention with whoever operates the backend.',
+      'No. Images are processed to extract text and compare packaging, and are not saved. The text read from them is saved with the result.',
   },
   {
     category: 'Regulatory notice',

@@ -44,6 +44,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://test_user:test_password@localhost:5432/test_db
       REDIS_URL: redis://localhost:6379/0
+      TEST_REDIS_URL: redis://localhost:6379/1
       SECRET_KEY: ci-test-secret-key-not-for-production
       JWT_SECRET_KEY: ci-test-jwt-secret-not-for-production
       ENVIRONMENT: testing
@@ -76,10 +77,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           cache: pip
@@ -99,20 +100,20 @@ jobs:
 
       - name: Lint with ruff
         working-directory: ./backend
-        run: ruff check app/
+        run: ruff check app/ tests/
 
       - name: Format check with black
         working-directory: ./backend
-        run: black --check app/
+        run: black --check app/ tests/
 
       - name: Type check with mypy
         working-directory: ./backend
         run: mypy app/
         continue-on-error: true
 
-      - name: Run pytest (unit tests)
+      - name: Run tests
         working-directory: ./backend
-        run: pytest tests/ -q --no-cov || echo "No unit tests yet — skipping"
+        run: pytest tests/
 
       - name: Layer 3 — OCR pipeline
         working-directory: ./backend

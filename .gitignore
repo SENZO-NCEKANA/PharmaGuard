@@ -155,6 +155,8 @@ lerna-debug.log*
 
 # AI Models & Data
 models/
+# Allow the backend's database models (models/ above ignores them otherwise)
+!backend/app/models/
 *.pkl
 *.h5
 *.pth

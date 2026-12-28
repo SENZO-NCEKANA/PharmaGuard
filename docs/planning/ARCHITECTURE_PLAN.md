@@ -1,5 +1,7 @@
 # Pharmaceutical Similarity Detection Platform - Architecture Plan
 
+> **This plan was written in May 2026, before the build.** It describes things that were never built, such as login, a mobile app and Azure storage. The [README](../../README.md) describes the app as it is.
+
 **Version:** 1.0  
 **Region:** South Africa  
 **Regulator:** SAHPRA  

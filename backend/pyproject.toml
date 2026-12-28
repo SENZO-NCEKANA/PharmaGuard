@@ -1,18 +1,3 @@
-[tool.poetry]
-name = "pharma-similarity-platform"
-version = "1.0.0"
-description = "Pharmaceutical Similarity Detection & Post-Market Surveillance Platform"
-authors = ["Your Team <team@pharma-platform.co.za>"]
-license = "MIT"
-readme = "README.md"
-
-[tool.poetry.dependencies]
-python = "^3.12"
-
-[build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
-
 [tool.black]
 line-length = 100
 target-version = ['py312']

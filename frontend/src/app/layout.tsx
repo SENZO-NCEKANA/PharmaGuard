@@ -19,18 +19,17 @@ const poppins = Poppins({
 export const metadata: Metadata = {
   title: 'PharmaGuard AI - Pharmaceutical Similarity Detection',
   description:
-    'AI-powered pharmaceutical similarity detection for South African regulatory compliance, counterfeit detection, and post-market surveillance.',
+    'Flags medicine names and packaging that are easy to confuse, for a pharmacist or regulatory team to review.',
   keywords: [
     'pharmaceutical',
     'AI',
     'similarity detection',
     'South Africa',
-    'compliance',
-    'counterfeit detection',
+    'look-alike sound-alike',
   ],
   openGraph: {
     title: 'PharmaGuard AI',
-    description: 'AI-powered pharmaceutical similarity detection for South African regulatory compliance',
+    description: 'Flags medicine names and packaging that are easy to confuse',
     type: 'website',
     locale: 'en_ZA',
   },

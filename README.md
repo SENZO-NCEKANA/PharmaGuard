@@ -1,590 +1,153 @@
-# 🏥 Pharmaceutical Similarity Detection & Post-Market Surveillance Platform
+# PharmaGuard
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
-[![Next.js 14](https://img.shields.io/badge/Next.js-14-black)](https://nextjs.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-green.svg)](https://fastapi.tiangolo.com/)
+PharmaGuard is a web app that checks whether a new medicine name is easy to confuse with an existing one. Names that look or sound alike can lead to someone being given the wrong medicine.
 
-An AI-powered pharmaceutical intelligence platform for detecting similarities in medicine names, packaging, and labels to support regulatory compliance, counterfeit detection, and patient safety in South Africa.
+It is a personal project. It helps a person decide, and it does not replace a pharmacist's or a regulator's review.
 
----
+## What it does
 
-## 🎯 Project Overview
+- **Name check:** compares a new name with the names you enter, and gives each pair a score out of 100.
+- **Packaging check:** reads the text on two packaging photos, looks for required details such as dosage and storage, and compares the two labels.
+- **Products:** keeps a list of products that you can search by meaning.
+- **Monitoring:** compares every product on the list with every other one, when you ask or on a schedule, and saves a report.
+- **Assistant:** answers questions about the app and about medicine labels.
 
-This platform helps pharmaceutical companies, regulators (SAHPRA), and healthcare providers identify potentially confusing or counterfeit medicines by analyzing:
+### How a name is scored
 
-- **Medicine/Product Names** - Phonetic, fuzzy, and semantic similarity
-- **Pharmaceutical Packaging** - Visual similarity using computer vision
-- **Labels & Typography** - OCR extraction and layout analysis
-- **Color Schemes & Branding** - Color palette matching
-- **Risk Assessment** - Multi-dimensional risk scoring with explainability
+| Part | Weight | Method |
+|---|---|---|
+| Sound | 35% | Soundex and Jaro-Winkler |
+| Spelling | 35% | Levenshtein ratio |
+| Meaning | 30% | A small language model (all-MiniLM-L6-v2) compares the names and descriptions |
 
-### Key Features
+A score of 75 or more is high risk, and 45 or more is medium. The code is in [`backend/app/nlp/similarity.py`](backend/app/nlp/similarity.py).
 
-✅ **Name Similarity Detection** - LASA (Look-Alike Sound-Alike) risk analysis
-✅ **Packaging Similarity Detection** - Computer vision-based comparison
-✅ **OCR Label Extraction** - Automated field extraction from packaging
-✅ **AI-Powered Text Analysis** - Google Gemini integration for pharmaceutical analysis
-✅ **Risk Scoring Engine** - Explainable AI-driven risk assessment
-✅ **Post-Market Surveillance** - Field reporting and counterfeit detection
-✅ **Regulatory Compliance** - Aligned with South African medicines regulations
-✅ **Audit Trail** - Complete logging for regulatory requirements
+### How a check runs
 
----
+1. The page (Next.js and TypeScript) sends the names to the API (FastAPI). The API starts a job and answers at once with a job number.
+2. The job scores the names and saves the result in PostgreSQL.
+3. The page asks for the result until it is ready.
 
-## 🏗️ Architecture
+If a Celery worker is running, the worker does the job. If not, the server does it in a background thread. So the app also works without Redis and without a worker.
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                     Client Layer                             │
-│  Web Dashboard  │  Mobile App  │  API Clients               │
-└─────────────────────────────────────────────────────────────┘
-                            │
-┌─────────────────────────────────────────────────────────────┐
-│                   FastAPI Backend                            │
-│  Name Analysis  │  Packaging Analysis  │  Risk Engine       │
-└─────────────────────────────────────────────────────────────┘
-                            │
-┌─────────────────────────────────────────────────────────────┐
-│                    AI/ML Layer                               │
-│  OCR Engine  │  Vision Models  │  NLP Models  │  Vectors   │
-└─────────────────────────────────────────────────────────────┘
-                            │
-┌─────────────────────────────────────────────────────────────┐
-│                    Data Layer                                │
-│  PostgreSQL  │  FAISS/Qdrant  │  Azure Blob Storage        │
-└─────────────────────────────────────────────────────────────┘
-```
+## Run it on your computer
 
-See [ARCHITECTURE_PLAN.md](./ARCHITECTURE_PLAN.md) for detailed architecture documentation.
+You need:
 
----
+- **Python 3.12.** Python 3.13 and later don't work, because PyTorch 2.2.2 has no build for them.
+- **Node.js 20 or later.**
+- **PostgreSQL 15 or later.**
+- **Redis**, only if you want a separate worker.
+- **Tesseract**, only if you want to read real packaging photos.
 
-## 📁 Project Structure
+These steps were tested on an Intel Mac. The tests on GitHub run on Linux. Windows has not been tried.
 
-```
-/
-├── backend/                 # Python FastAPI backend
-│   ├── app/
-│   │   ├── api/            # API endpoints
-│   │   ├── core/           # Configuration & security
-│   │   ├── models/         # Database models
-│   │   ├── schemas/        # Pydantic schemas
-│   │   ├── services/       # Business logic
-│   │   ├── ocr/            # OCR module
-│   │   ├── vision/         # Computer vision
-│   │   ├── nlp/            # NLP & text processing
-│   │   ├── risk/           # Risk assessment
-│   │   ├── db/             # Database configuration
-│   │   └── utils/          # Utilities
-│   ├── tests/              # Backend tests
-│   └── requirements.txt    # Python dependencies
-│
-├── frontend/               # Next.js frontend
-│   ├── src/
-│   │   ├── app/           # Next.js App Router
-│   │   ├── components/    # React components
-│   │   ├── lib/           # Utilities
-│   │   ├── hooks/         # Custom hooks
-│   │   └── types/         # TypeScript types
-│   └── package.json       # Node dependencies
-│
-├── docker/                # Docker configurations
-│   ├── Dockerfile.backend
-│   ├── Dockerfile.frontend
-│   └── docker-compose.yml
-│
-├── tests/                 # Integration & E2E tests
-│   ├── backend/
-│   └── frontend/
-│
-├── .github/               # GitHub Actions workflows
-│   └── workflows/
-│
-├── docs/                  # Documentation
-│   ├── api/
-│   ├── deployment/
-│   └── compliance/
-│
-├── ARCHITECTURE_PLAN.md   # Architecture documentation
-├── IMPLEMENTATION_PLAN.md # Implementation roadmap
-├── TECH_STACK.md         # Technology stack details
-└── README.md             # This file
-```
-
----
-
-## 🚀 Quick Start
-
-### Prerequisites
-
-- Python 3.12+
-- Node.js 18+
-- Docker & Docker Compose
-- PostgreSQL 15+
-- Git
-
-### 1. Clone the Repository
+### 1. Get the code
 
 ```bash
-git clone https://github.com/your-org/healthcare-ai.git
-cd healthcare-ai
+git clone https://github.com/SENZO-NCEKANA/PharmaGuard.git
+cd PharmaGuard
 ```
 
-### 2. Backend Setup
+### 2. Make the database
+
+```bash
+psql postgres -c "CREATE USER pharma_user WITH PASSWORD 'pharma_password'"
+psql postgres -c "CREATE DATABASE pharma_db OWNER pharma_user"
+```
+
+On Linux, start each line with `sudo -u postgres`. The server makes its own tables when it starts.
+
+### 3. Start the server
 
 ```bash
 cd backend
-
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
+python3.12 -m venv venv
+source venv/bin/activate
 pip install -r requirements.txt
-
-# Copy environment variables
 cp .env.example .env
-# Edit .env with your configuration
-
-# Run database migrations
-alembic upgrade head
-
-# Start the backend server
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn app.main:app
 ```
 
-Backend will be available at: http://localhost:8000  
-API Documentation: http://localhost:8000/docs
+The API is at http://localhost:8000, and its documentation is at http://localhost:8000/docs.
 
-### 3. Frontend Setup
+Two models download the first time they are needed: a language model (about 90 MB) on the first name check, and an image model (about 350 MB) on the first packaging check. Each of those first checks takes longer while it downloads.
+
+### 4. Start the front end
+
+In a second terminal, from the project folder:
 
 ```bash
 cd frontend
-
-# Install dependencies
 npm install
-
-# Copy environment variables
 cp .env.local.example .env.local
-# Edit .env.local with your configuration
-
-# Start the development server
 npm run dev
 ```
 
-Frontend will be available at: http://localhost:3000
+Open http://localhost:3000. To try it, choose **Name Analysis** and compare Panadol with Panado. Each name needs a short description, such as "paracetamol 500 mg tablets".
 
-### 4. Docker Setup (Alternative)
+### 5. Optional: a worker and scheduled jobs
 
-```bash
-# Start all services
-docker-compose up -d
-
-# View logs
-docker-compose logs -f
-
-# Stop services
-docker-compose down
-```
-
----
-
-## 🧪 Testing
-
-### Backend Tests
+Start Redis. The server and the worker look for it at `redis://localhost:6379/1`. If yours is elsewhere, change `CELERY_BROKER_URL` and `CELERY_RESULT_BACKEND` in `backend/.env` before you start them. Then, in a third terminal, from the project folder:
 
 ```bash
 cd backend
-
-# Run all tests
-pytest
-
-# Run with coverage
-pytest --cov=app --cov-report=html
-
-# Run specific test file
-pytest tests/unit/test_services/test_name_similarity.py
-
-# Run integration tests
-pytest tests/integration/
+source venv/bin/activate
+celery -A app.celery_app worker --pool=threads
 ```
 
-### Frontend Tests
+The server looks for a worker once a minute, so your first jobs may still run in the server. Keep `--pool=threads` on a Mac, where Celery's default crashes.
+
+For the scheduled jobs, such as the nightly scan, also run this in a fourth terminal, in the same folder and environment:
+
+```bash
+celery -A app.celery_app beat
+```
+
+## Demo mode
+
+The example settings have `DEMO_MODE=true`, so you don't need an API key. Name scores, risk levels, search and scans are real. These are samples:
+
+- the text "read" from packaging photos
+- the comments on a comparison
+- the category on the Risk Assessment page
+- the assistant's answers
+
+To read real photos, install Tesseract, set `DEMO_MODE=false` in `backend/.env` and restart the server, and the worker if you run one. To use Gemini for the rest, set `GEMINI_API_KEY` as well. Names, descriptions, label text and chat messages then go to Google. The AI analysis page in the dashboard always needs a key.
+
+## Tests
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest
+```
 
 ```bash
 cd frontend
-
-# Run unit tests
 npm test
-
-# Run E2E tests
-npm run test:e2e
-
-# Run with coverage
-npm run test:coverage
 ```
 
----
-
-## 📚 API Documentation
-
-### Core Endpoints
-
-#### AI-Powered Analysis
-
-**Text Analysis**
-```http
-POST /api/v1/analysis/analyze-text
-Content-Type: application/json
-
-{
-  "text": "Paracetamol 500mg tablets for pain relief",
-  "analysis_type": "general"
-}
-```
-
-**Entity Extraction**
-```http
-POST /api/v1/analysis/extract-entities
-Content-Type: application/json
-
-{
-  "text": "Ibuprofen 400mg by MediPharm"
-}
-```
-
-**Product Comparison**
-```http
-POST /api/v1/analysis/compare-products
-Content-Type: application/json
-
-{
-  "product1_name": "Panadol",
-  "product1_description": "Paracetamol 500mg tablets",
-  "product2_name": "Panado",
-  "product2_description": "Paracetamol 500mg for headache"
-}
-```
-
-**Similarity Detection**
-```http
-POST /api/v1/analysis/detect-similarity
-Content-Type: application/json
-
-{
-  "product_name": "NewMed",
-  "product_description": "Paracetamol 500mg",
-  "existing_products": [
-    {"name": "Panadol", "description": "Paracetamol 500mg tablets"}
-  ]
-}
-```
-
-See the [API docs](http://localhost:8080/docs) for full endpoint reference.
-
-#### Name Analysis
-```http
-POST /api/v1/analyze-name
-Content-Type: application/json
-
-{
-  "name": "PainBloc",
-  "active_ingredient": "Paracetamol",
-  "manufacturer": "PharmaCo"
-}
-```
-
-#### Packaging Analysis
-```http
-POST /api/v1/analyze-packaging
-Content-Type: multipart/form-data
-
-image: <file>
-product_name: "PainBloc"
-```
-
-#### Surveillance Report
-```http
-POST /api/v1/surveillance/report
-Content-Type: multipart/form-data
-
-image: <file>
-location: "Johannesburg, Gauteng"
-notes: "Suspected counterfeit"
-```
-
-See full API documentation at `/docs` when running the backend.
-
----
-
-## 🔧 Configuration
-
-### Backend Environment Variables
-
-```bash
-# Application
-APP_NAME="Pharma Similarity Platform"
-ENVIRONMENT="development"
-
-# Database
-DATABASE_URL="postgresql://user:pass@localhost:5432/pharma_db"
-
-# Security
-SECRET_KEY="your-secret-key"
-JWT_SECRET_KEY="your-jwt-secret"
-
-# Storage
-AZURE_STORAGE_CONNECTION_STRING="..."
-
-# AI Models
-USE_GPU=true
-MODEL_CACHE_DIR="/app/models"
-
-# Google Gemini
-GEMINI_API_KEY="your-gemini-api-key-here"
-GEMINI_MODEL="gemini-2.5-flash"
-```
-
-### Frontend Environment Variables
-
-```bash
-NEXT_PUBLIC_API_URL="http://localhost:8000"
-NEXT_PUBLIC_APP_NAME="Pharma Similarity Platform"
-```
-
----
-
-## 🤖 AI Models
-
-### Google Gemini
-- **Primary Model:** `gemini-2.5-flash`
-- **Fallback:** `gemini-2.5-pro` (automatic, with rate-limit retry)
-- **Use Cases:**
-  - Pharmaceutical text analysis
-  - Entity extraction (drugs, dosages, manufacturers)
-  - Product comparison and similarity detection
-  - Reporting agent — risk summaries and regulatory narratives
-- **Demo mode:** Set `DEMO_MODE=true` to run without an API key (mock responses)
-
-### OCR
-- **Primary:** PaddleOCR
-- **Fallback:** Tesseract
-- **Languages:** English, Afrikaans
-
-### Computer Vision
-- **CLIP:** Multimodal embeddings
-- **Vision Transformer (ViT):** Image features
-- **ResNet50:** Fallback feature extraction
-
-### NLP
-- **Sentence Transformers:** Text embeddings
-- **BioBERT:** Medical domain understanding
-- **Phonetic Algorithms:** Soundex, Metaphone
-
-### Vector Search
-- **MVP:** FAISS (Facebook AI Similarity Search)
-- **Production:** Qdrant or Pinecone
-
----
-
-## 🔒 Security
-
-### Authentication
-- JWT-based authentication
-- Bcrypt password hashing
-- Role-based access control (RBAC)
-
-### Data Protection
-- Encryption at rest (Azure Blob Storage)
-- Encryption in transit (HTTPS/TLS)
-- POPIA compliance measures
-- Audit logging
-
-### API Security
-- Rate limiting
-- CORS configuration
-- Input validation
-- SQL injection prevention
-- XSS protection
-
----
-
-## 📊 Monitoring & Logging
-
-### Application Monitoring
-- Sentry for error tracking
-- Azure Application Insights
-- Custom metrics and dashboards
-
-### Logging
-- Structured JSON logging
-- Correlation IDs for request tracing
-- Separate audit trail logs
-- Log aggregation with Azure Monitor
-
----
-
-## 🌍 Deployment
-
-### Azure Deployment (Recommended)
-
-```bash
-# Build Docker images
-docker build -f docker/Dockerfile.backend -t pharma-backend .
-docker build -f docker/Dockerfile.frontend -t pharma-frontend .
-
-# Push to Azure Container Registry
-az acr login --name yourregistry
-docker tag pharma-backend yourregistry.azurecr.io/pharma-backend:latest
-docker push yourregistry.azurecr.io/pharma-backend:latest
-
-# Deploy to Azure App Service
-az webapp create --resource-group pharma-rg --plan pharma-plan --name pharma-backend --deployment-container-image-name yourregistry.azurecr.io/pharma-backend:latest
-```
-
-See [docs/deployment/](./docs/deployment/) for detailed deployment guides.
-
----
-
-## 🧩 Technology Stack
-
-### Backend
-- **Framework:** FastAPI 0.110+
-- **Language:** Python 3.12
-- **Database:** PostgreSQL 15+
-- **ORM:** SQLAlchemy 2.0
-- **Vector DB:** FAISS / Qdrant
-- **Storage:** Azure Blob Storage
-
-### Frontend
-- **Framework:** Next.js 14
-- **Language:** TypeScript 5+
-- **Styling:** Tailwind CSS
-- **UI Components:** shadcn/ui
-- **State Management:** React Query + Zustand
-
-### AI/ML
-- **Deep Learning:** PyTorch 2.2+
-- **Vision:** OpenCLIP, timm
-- **NLP:** Transformers, Sentence Transformers
-- **OCR:** PaddleOCR, Tesseract
-
-See [TECH_STACK.md](./TECH_STACK.md) for complete technology details.
-
----
-
-## 📈 Roadmap
-
-### Phase 1: MVP (Weeks 1-16) ✅
-- [x] Project setup and infrastructure
-- [x] Core backend API
-- [x] OCR module
-- [x] NLP similarity detection
-- [x] Vision similarity detection
-- [x] Risk assessment engine
-- [x] Web dashboard
-- [x] Basic authentication
-
-### Phase 2: Enhancement (Weeks 17-24)
-- [ ] Mobile app (Flutter)
-- [ ] Advanced analytics
-- [ ] Real-time monitoring
-- [ ] Multi-language support
-- [ ] SAHPRA API integration
-
-### Phase 3: Scale (Weeks 25+)
-- [ ] Pharmacy system integration
-- [ ] Automated alert system
-- [ ] Predictive analytics
-- [ ] LLM-powered summaries
-- [ ] Geographic heatmaps
-
-See [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) for detailed roadmap.
-
----
-
-## 🤝 Contributing
-
-We welcome contributions! Please follow these steps:
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-### Code Quality Standards
-- All code must pass linting (ruff, black, prettier)
-- Type hints required for Python
-- Minimum 80% test coverage
-- All PRs require code review
-
----
-
-## 📝 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
-## 🏛️ Regulatory Compliance
-
-### SAHPRA Alignment
-This platform is designed to support compliance with:
-- SAHPRA Proprietary Names Guidelines
-- SAHPRA Labelling Guidelines
-- WHO INN Naming Policies
-- Medicines and Related Substances Act
-
-**Important:** This system is a decision-support tool and does NOT replace official regulatory review.
-
-### POPIA Compliance
-The platform implements:
-- Data encryption and protection
-- Access controls and audit trails
-- User consent management
-- Right to deletion
-- Data retention policies
-
----
-
-## 📞 Support
-
-### Documentation
-- [Architecture Plan](./ARCHITECTURE_PLAN.md)
-- [Implementation Plan](./IMPLEMENTATION_PLAN.md)
-- [Technology Stack](./TECH_STACK.md)
-- [API Documentation](http://localhost:8080/docs)
-
-### Contact
-- **Email:** support@pharma-platform.co.za
-- **Issues:** [GitHub Issues](https://github.com/your-org/healthcare-ai/issues)
-- **Discussions:** [GitHub Discussions](https://github.com/your-org/healthcare-ai/discussions)
-
----
-
-## 🙏 Acknowledgments
-
-- SAHPRA for regulatory guidance
-- WHO for INN naming principles
-- Open-source AI/ML community
-- South African pharmaceutical industry
-
----
-
-## ⚠️ Disclaimer
-
-This platform is designed as a decision-support tool for pharmaceutical similarity detection. It should be used in conjunction with, not as a replacement for, professional regulatory review and human expertise. The developers and operators of this platform are not responsible for regulatory decisions made based on its outputs.
-
----
-
-**Version:** 1.0.0  
-**Last Updated:** 2026-05-16  
-**Status:** Planning Phase  
-**Region:** South Africa  
-**Regulator:** SAHPRA
-
----
-
-Made with ❤️ for pharmaceutical safety in South Africa
+The backend tests need PostgreSQL, and they undo every change they make. The worker test runs only when `TEST_REDIS_URL` names a Redis it may use; otherwise it is skipped. GitHub runs both sets on every pull request that changes the code, along with lint, format and type checks.
+
+## Limits
+
+- **No login.** Anyone who can reach the server can see and change its data. Run it on your own computer only.
+- **Accuracy not measured.** The weights and risk limits have not been tested against real cases of confused names.
+- **No official register.** Names are compared only with the names you enter or add to the product list.
+- **The label check looks for key words.** The word "tablet", for example, counts as dosage instructions.
+- **The photo score is not shown.** The server also works out how alike two packages look. The API returns this as `visual_similarity`, but the page doesn't show it yet.
+- **Deleted products stay in search** until you choose **Rebuild Index** on the dashboard.
+
+## Where things are
+
+| Folder | What is in it |
+|---|---|
+| `frontend/src/app` | The pages |
+| `frontend/src/lib/api.ts` | The front end's client for the API |
+| `backend/app/api` | The API routes |
+| `backend/app/nlp`, `backend/app/vision` | Comparing names and photos |
+| `backend/app/tasks` | Background and scheduled jobs |
+| `backend/app/models` | The database tables |
+| `backend/app/agents`, `backend/app/rag` | The Gemini agents and the notes they can look up |
+| `docs/planning` | Plans from before the build. Much of what they describe was never built |
